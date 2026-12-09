@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="az" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Əlaqə — YourDeal</title>
+  <meta name="description" content="Peşə sahibləri öz sahələrinə uyğun işləri tapır, sifarişçilər isə axtardıqları ustanı.">
+  <link rel="icon" href="assets/logo.svg">
+  <!-- Tema və şrift: səhifə çəkilməmişdən əvvəl tətbiq olunur ki, "parıltı" olmasın -->
+  <script>
+    (function () {
+      var d = document.documentElement, t = localStorage.getItem("yd-theme");
+      d.setAttribute("data-theme", (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+      d.setAttribute("data-font", localStorage.getItem("yd-font") || "warm");
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Şriftlər: başlıq (serif) + mətn (sans) + vurğu (əl yazısı). Hamısında ə, ğ və kiril var -->
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=Playfair+Display:wght@600&family=Manrope:wght@400;600;700&family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=7">
+</head>
+<body data-page="contact">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <!-- ============ Əlaqə — mövzuya görə yönləndirmə ============ -->
+    <section class="band contact-page" id="contact">
+      <div class="container">
+        <div class="band__head">
+          <h1 data-i18n="contact.title">Əlaqə</h1>
+          <p data-i18n="contact.sub">Sualınızın mövzusunu seçin — sizi doğru komandaya yönləndirək.</p>
+        </div>
+        <div class="contact">
+          <div>
+            <div class="routes" id="routes" role="radiogroup" data-i18n-aria="contact.topic">
+              <button class="route is-active" role="radio" aria-checked="true" data-topic="client">
+                <span class="ms">person_search</span>
+                <span><b data-i18n="route.client">Sifarişçiyəm</b><small data-i18n="route.client.sub">Elan, usta seçimi, razılaşma ilə bağlı kömək</small></span>
+                <span class="ms check">check_circle</span>
+              </button>
+              <button class="route" role="radio" aria-checked="false" data-topic="pro">
+                <span class="ms">engineering</span>
+                <span><b data-i18n="route.pro">Peşə sahibiyəm</b><small data-i18n="route.pro.sub">Profil, təsdiqlənmə, təkliflər haqqında</small></span>
+                <span class="ms check">check_circle</span>
+              </button>
+              <button class="route" role="radio" aria-checked="false" data-topic="biz">
+                <span class="ms">handshake</span>
+                <span><b data-i18n="route.biz">Əməkdaşlıq</b><small data-i18n="route.biz.sub">Şirkətlər, reklam və tərəfdaşlıq</small></span>
+                <span class="ms check">check_circle</span>
+              </button>
+            </div>
+            <div class="channels">
+              <a class="channel" href="tel:+994500000000"><span class="ms">call</span>+994 50 000 00 00</a>
+              <a class="channel" href="https://wa.me/994500000000" target="_blank" rel="noopener"><span class="ms">chat</span>WhatsApp</a>
+              <a class="channel" href="mailto:hello@yourdeal.az"><span class="ms">mail</span>hello@yourdeal.az</a>
+              <span class="channel"><span class="ms">schedule</span><small data-i18n="ch.hours.sub">B.e. – Şənbə, 09:00 – 20:00</small></span>
+            </div>
+          </div>
+
+          <div class="form-card">
+            <h3 id="contactFormTitle"></h3>
+            <p data-i18n="contact.form.sub">Adətən 15 dəqiqə ərzində cavab veririk.</p>
+            <form class="form" id="contactForm" novalidate>
+              <div class="form__row">
+                <label class="label"><span data-i18n="form.name">Adınız</span><input class="input" name="name" required data-i18n-ph="form.name.ph"></label>
+                <label class="label"><span data-i18n="form.phone">Telefon</span><input class="input" name="phone" type="tel" required placeholder="+994 __ ___ __ __"></label>
+              </div>
+              <label class="label"><span data-i18n="form.topic">Mövzu</span>
+                <select class="select" name="topic" id="contactTopic">
+                  <option value="client" data-i18n="route.client">Sifarişçiyəm</option>
+                  <option value="pro" data-i18n="route.pro">Peşə sahibiyəm</option>
+                  <option value="biz" data-i18n="route.biz">Əməkdaşlıq</option>
+                </select>
+              </label>
+              <label class="label"><span data-i18n="form.msg">Mesajınız</span><textarea class="input" name="msg" required data-i18n-ph="form.msg.ph"></textarea></label>
+              <button class="btn btn--primary btn--lg" type="submit"><span class="ms">send</span><span data-i18n="form.send">Göndər</span></button>
+              <p class="form__note"><span class="ms ms--fill">lock</span><span data-i18n="form.privacy">Məlumatlarınız üçüncü tərəfə ötürülmür.</span></p>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="layout.js?v=7"></script>
+  <script src="i18n.js?v=7"></script>
+  <script src="data.js?v=7"></script>
+  <script src="app.js?v=7"></script>
+</body>
+</html>
