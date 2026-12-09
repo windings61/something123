@@ -781,7 +781,7 @@ h1, h2, h3, .brand { font-family: var(--font-display); letter-spacing: -0.01em; 
 /* İrad 16: fonun şəffaflığı və zoom-u scroll-a bağlıdır (JS) */
 .story__bg { transition: none; transform-origin: 50% 40%; will-change: opacity, transform; }
 @media (prefers-reduced-motion: reduce) {
-  .story__bg { transition: opacity .9s ease; transform: none !important; }
+  .story__bg { transform: none !important; }   /* zoom yox, şəffaflıq keçidi JS-dən qalır */
 }
 
 /* İrad 18: WhatsApp — saytın soft düyməsi + rəngli loqo (ikon kontrastı ≥3:1) */
@@ -792,8 +792,19 @@ h1, h2, h3, .brand { font-family: var(--font-display); letter-spacing: -0.01em; 
 /* İrad 19: iki tərəfli reytinq */
 .crate { display: inline-flex; align-items: center; gap: .25rem; }
 .crate .star { color: var(--star); }
-.order__note { display: block; font-size: .84rem; color: var(--text-muted); font-style: italic; quotes: "“" "”"; }
 .order__flag { align-self: flex-start; margin-top: .2rem; font-size: .75rem; }
 .whobox__rate { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .35rem; font-size: .88rem; }
 .review__who { font-weight: 700; color: var(--text); }
 .review .stars .ms:not(.ms--fill) { opacity: .35; }
+
+/* İrad 22: kliklənən faktlar və rəylər bölməsi */
+.fact--link { position: relative; text-align: left; font: inherit; color: inherit; cursor: pointer; padding-right: 2.2rem; transition: border-color .2s, background-color .2s; }
+.fact--link:hover, .fact--link:focus-visible { border-color: var(--primary); background: var(--surface-2); }
+.fact__go { position: absolute; right: .6rem; top: 50%; transform: translateY(-50%); font-size: 20px; color: var(--text-muted); }
+.orders { scroll-margin-top: 1rem; border-radius: 18px; }
+.orders.is-flash { animation: secflash 1.4s ease; }
+@keyframes secflash { 0%, 30% { box-shadow: 0 0 0 3px var(--primary); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .orders.is-flash { animation: none; outline: 3px solid var(--primary); outline-offset: 2px; } }
+.rrow { display: flex; flex-direction: column; gap: .3rem; padding: .7rem .9rem; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); font-size: .9rem; }
+.rrow__top { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.rrow__text { margin: 0; line-height: 1.5; }

@@ -101,7 +101,7 @@ const I18N = {
     "d.done": "Tamamladığı işlər", "d.history": "Əvvəlki sifarişləri", "d.by": "Usta", "d.member": "{n}-ci ildən üzv",
     "d.openjobs": "Açıq elanları", "d.orders.n": "{n} sifariş", "d.gave": "Verdiyi qiymət", "d.see": "Profilə bax",
     "team.kicker": "Komanda", "team.title": "Layihənin arxasında kimlər var", "team.sub": "Kurs layihəsi kimi başladı, real ideyaya çevrildi.",
-    "c.rating": "Sifarişçi reytinqi", "c.short": "sifarişçi", "warn.late": "Ödəniş gecikməsi şikayəti", "warn.low": "Aşağı reytinq", "c.none": "Hələ rəy yoxdur",
+    "d.reviews": "Rəylər", "d.reviews.client": "Ustaların rəyləri", "d.orders": "Sifariş sayı", "c.rating": "Sifarişçi reytinqi", "c.short": "sifarişçi", "warn.late": "Ödəniş gecikməsi şikayəti", "warn.low": "Aşağı reytinq", "c.none": "Hələ rəy yoxdur",
     "review.role.client": "Sifarişçi", "review.role.pro": "Peşə sahibi",
 
     "cta.title": "Bacarığınız var? Sifarişlər sizi gözləyir.", "cta.sub": "Profil yaradın, sahənizi seçin — uyğun işlər özü gəlsin.",
@@ -217,7 +217,7 @@ const I18N = {
     "d.done": "Completed jobs", "d.history": "Past orders", "d.by": "Pro", "d.member": "Member since {n}",
     "d.openjobs": "Open jobs", "d.orders.n": "{n} orders", "d.gave": "Rating given", "d.see": "View profile",
     "team.kicker": "Team", "team.title": "The people behind YourDeal", "team.sub": "It started as a course project and grew into a real idea.",
-    "c.rating": "Client rating", "c.short": "client", "warn.late": "Late payment reported", "warn.low": "Low rating", "c.none": "No reviews yet",
+    "d.reviews": "Reviews", "d.reviews.client": "Reviews from pros", "d.orders": "Orders", "c.rating": "Client rating", "c.short": "client", "warn.late": "Late payment reported", "warn.low": "Low rating", "c.none": "No reviews yet",
     "review.role.client": "Client", "review.role.pro": "Professional",
 
     "cta.title": "Got a skill? Jobs are waiting.", "cta.sub": "Create a profile, choose your field — matching jobs come to you.",
@@ -333,7 +333,7 @@ const I18N = {
     "d.done": "Выполненные работы", "d.history": "Прошлые заказы", "d.by": "Мастер", "d.member": "С нами с {n}",
     "d.openjobs": "Открытые заказы", "d.orders.n": "{n} заказов", "d.gave": "Оценка", "d.see": "Открыть профиль",
     "team.kicker": "Команда", "team.title": "Люди, которые стоят за YourDeal", "team.sub": "Начинали как учебный проект — выросли в настоящую идею.",
-    "c.rating": "Рейтинг заказчика", "c.short": "заказчик", "warn.late": "Жалоба на задержку оплаты", "warn.low": "Низкий рейтинг", "c.none": "Пока нет отзывов",
+    "d.reviews": "Отзывы", "d.reviews.client": "Отзывы мастеров", "d.orders": "Заказов", "c.rating": "Рейтинг заказчика", "c.short": "заказчик", "warn.late": "Жалоба на задержку оплаты", "warn.low": "Низкий рейтинг", "c.none": "Пока нет отзывов",
     "review.role.client": "Заказчик", "review.role.pro": "Специалист",
 
     "cta.title": "Есть навык? Заказы уже ждут.", "cta.sub": "Создайте профиль и выберите сферу — подходящие заказы придут сами.",

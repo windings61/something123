@@ -243,6 +243,43 @@ const FEEDBACK = {
 };
 ORDERS.forEach((o) => Object.assign(o, { cs: 5 }, FEEDBACK[o.id]));
 
+/* İrad 22: qalan sifarişlərin rəy mətnləri — [sifarişçi→usta, usta→sifarişçi].
+   FEEDBACK-də artıq mətn varsa, o qalır. */
+const TEXTS = {
+  o2:  [T("Rəflər ölçüyə tam oturdu, səliqəli iş.", "The shelves fit perfectly — neat work.", "Полки встали точно по размеру, аккуратная работа."), null],
+  o3:  [null, T("Şərtləri aydın izah etdi, ödəniş vaxtında oldu.", "Explained the scope clearly, paid on time.", "Чётко объяснил задачу, оплатил вовремя.")],
+  o4:  [T("3D vizual real nəticə ilə eyni çıxdı.", "The 3D render matched the real result.", "3D-визуализация совпала с результатом."), T("Fikirlərini aydın deyirdi, işləmək rahat idi.", "Clear about what she wanted — easy to work with.", "Чётко формулировала пожелания, работать было легко.")],
+  o5:  [T("Kiçik sahədən maksimum istifadə etdi.", "Made the most of a small space.", "Максимально использовала небольшую площадь."), T("Qərarları tez verdi, ödəniş vaxtında.", "Decided quickly, paid on time.", "Быстро принимала решения, оплатила вовремя.")],
+  o6:  [T("Köhnə mebeldən də istifadə etdi, büdcəyə qənaət oldu.", "Reused our old furniture and saved budget.", "Использовала старую мебель — сэкономили бюджет."), T("Səmimi və dəqiq sifarişçi.", "Friendly and punctual client.", "Доброжелательная и пунктуальная заказчица.")],
+  o7:  [T("Şiti bir günə dəyişdi, hər şeyi izah etdi.", "Replaced the panel in a day and explained everything.", "Заменил щит за день и всё объяснил."), null],
+  o8:  [T("Tez və təmiz işlədi.", "Quick and clean work.", "Быстро и чисто."), T("Ünvan dəqiq, ödəniş elə gün.", "Exact address, paid the same day.", "Точный адрес, оплата в тот же день.")],
+  o9:  [null, T("Rahat ünsiyyət, ödəniş vaxtında.", "Easy to talk to, paid on time.", "Приятное общение, оплата вовремя.")],
+  o10: [T("Təmirdən sonrakı tozu tam təmizlədilər.", "They removed every bit of renovation dust.", "Полностью убрали строительную пыль."), T("Açarı vaxtında verdi, hər şey qaydasında idi.", "Handed over the keys on time, all in order.", "Вовремя передала ключи, всё было в порядке.")],
+  o11: [null, T("Ödəniş vaxtında, amma iş elandakından böyük idi.", "Paid on time, but the job was bigger than posted.", "Оплатил вовремя, но объём был больше заявленного.")],
+  o12: [null, T("Nəzakətli sifarişçi, tövsiyə edirəm.", "Polite client — recommended.", "Вежливая заказчица, рекомендую.")],
+  o13: [T("Kran düzəldi, amma ehtiyat hissəni ayrıca ödədim.", "Tap fixed, but I paid for the part separately.", "Кран починил, но деталь оплачивал отдельно."), null],
+  o14: [T("Şəkillər möhtəşəm çıxdı, vaxtında təhvil verdi.", "Stunning photos, delivered on time.", "Потрясающие фото, сдала вовремя."), T("Proqramı əvvəlcədən göndərdi, hər şey planlı idi.", "Sent the schedule in advance — well planned.", "Заранее прислал программу, всё по плану.")],
+  o15: [T("Rahat atmosfer yaratdı, şəkillər çox təbii.", "Relaxed atmosphere, very natural photos.", "Создала лёгкую атмосферу, фото очень естественные."), T("Gözəl ünsiyyət, ödəniş vaxtında.", "Lovely to work with, paid on time.", "Приятное общение, оплата вовремя.")],
+  o16: [T("Mərasimin hər anını tutdu.", "Captured every moment of the ceremony.", "Поймала каждый момент церемонии."), T("Hər şey razılaşdığımız kimi oldu.", "Everything went as agreed.", "Всё прошло, как договорились.")],
+  o17: [T("Qızım dərsləri səbirsizliklə gözləyirdi.", "My daughter looked forward to every lesson.", "Дочка ждала каждого занятия."), T("Dərslərə vaxtında qoşulurdular.", "Always joined lessons on time.", "Всегда подключались вовремя.")],
+  o18: [T("İmtahandan 7.0 aldım.", "I scored 7.0 on the exam.", "Сдала экзамен на 7.0."), T("Tapşırıqları vaxtında edirdi.", "Did homework on time.", "Вовремя выполняла задания.")],
+  o19: [T("Sayt sürətlidir, telefonda da yaxşı görünür.", "Fast site, looks great on phones too.", "Сайт быстрый, отлично выглядит и на телефоне."), T("Mətnləri və şəkilləri vaxtında göndərdi.", "Sent texts and photos on time.", "Вовремя прислала тексты и фото.")],
+  o20: [T("Tətbiq işləyir, amma bir həftə gec bitdi.", "The app works, but it was a week late.", "Приложение работает, но сдали на неделю позже."), null],
+  o21: [T("Hər həftə eyni keyfiyyət.", "Same quality every week.", "Каждую неделю одинаково качественно."), T("Həmişə vaxtında evdə olur, ödəniş vaxtında.", "Always home on time, pays on time.", "Всегда дома вовремя, платит вовремя.")],
+  o22: [T("Şüşələr parıldayır.", "The windows are sparkling.", "Окна сверкают."), T("Hər şeyi əvvəlcədən hazırlamışdı.", "Had everything ready in advance.", "Всё подготовил заранее.")],
+  o23: [null, T("Ödəniş bir az gecikdi, amma əvvəlcədən xəbər vermişdi.", "Payment was a little late, but he warned me.", "Оплата немного задержалась, но предупредил заранее.")],
+  o24: [null, T("Rahat sifarişçi, ödəniş vaxtında.", "Easy client, paid on time.", "Удобный заказчик, оплата вовремя.")],
+  o25: [T("3 variant təklif etdi, seçmək asan oldu.", "Offered 3 options — easy to choose.", "Предложила 3 варианта — выбрать было легко."), T("Rəyini aydın bildirdi, tez qərar verdi.", "Clear feedback, quick decisions.", "Чёткая обратная связь, быстрые решения.")],
+  o26: [T("Dizayn sadə və rahat alındı.", "Simple, easy-to-use design.", "Дизайн простой и удобный."), T("Əla əməkdaşlıq.", "Great collaboration.", "Отличное сотрудничество.")],
+  o27: [T("Oğlum imtahandan yüksək bal topladı.", "My son got a high score on the exam.", "Сын сдал экзамен на высокий балл."), T("Dərs cədvəlinə əməl edirdilər.", "Kept to the lesson schedule.", "Соблюдали расписание занятий.")],
+  o28: [T("Yaxşı izah edir, amma iki dərs təxirə salındı.", "Explains well, but two lessons were postponed.", "Хорошо объясняет, но два занятия перенёс."), T("Vaxtında ödəniş, səmimi ailə.", "Paid on time, friendly family.", "Оплата вовремя, приветливая семья.")],
+};
+ORDERS.forEach((o) => {
+  const [n, c] = TEXTS[o.id] || [];
+  if (n && !o.note) o.note = n;
+  if (c && !o.cnote) o.cnote = c;
+});
+
 /* Reytinqlər əl ilə yazılmır — sifarişlərdən hesablanır */
 const avg = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : 0);
 PROS.forEach((p) => {

@@ -160,7 +160,9 @@ function loopScroller(track, { step, cloneN = 1, onSettle } = {}) {
     track.scrollLeft = (i + k) * step();
     setTimeout(() => { track.style.scrollSnapType = ""; }, 30);   // rAF arxa fon tabında işləmir
   };
+  let wheeling = false;
   const settle = () => {
+    if (wheeling) return;
     const i = Math.round(pos());
     if (i < 0 || i >= n) jumpTo(wrap(i)); else cur = i;
     onSettle?.(cur);
@@ -170,18 +172,46 @@ function loopScroller(track, { step, cloneN = 1, onSettle } = {}) {
   const onEnd = () => { clearTimeout(st); settle(); };
   track.addEventListener("scroll", onScroll, { passive: true });
   track.addEventListener("scrollend", onEnd);
+  /* İrad 20: touchpad. Brauzerin scroll-snap-i barmaq buraxılanda ən yaxın nöqtəyə qaytarır —
+     qısa jest həmişə geri qayıdırdı. Üfüqi jesti özümüz idarə edirik:
+     kart barmağın arxasınca gedir, addımın 12%-ni keçən kimi növbətiyə hamar keçir,
+     jestin qalan ətalət (momentum) hissəsi nəzərə alınmır. Hədd keçilməsə — yumşaq geri. */
+  let acc = 0, base = 0, locked = false, idle;
+  const endGesture = () => {
+    if (!locked && acc) { track.style.scrollSnapType = ""; api.go(base); }
+    acc = 0; locked = false; wheeling = false;
+  };
+  const onWheel = (e) => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;   // şaquli — səhifə sürüşsün
+    e.preventDefault();
+    clearTimeout(idle);
+    idle = setTimeout(endGesture, 180);                       // 180ms sakitlik = jest bitdi
+    if (locked) return;
+    if (!wheeling) { wheeling = true; base = Math.round(pos()); track.style.scrollSnapType = "none"; }
+    acc += e.deltaX;
+    track.scrollLeft += e.deltaX;
+    if (Math.abs(acc) > step() * 0.12) {
+      locked = true;
+      track.style.scrollSnapType = "";
+      wheeling = false;
+      api.go(base + (acc > 0 ? 1 : -1));
+    }
+  };
+  track.addEventListener("wheel", onWheel, { passive: false });
+
   // Ölçü dəyişəndə (ekran döndü, pəncərə kiçildi) yerimizi itirməyək
   const ro = new ResizeObserver(() => jumpTo(cur));
   ro.observe(track);
 
-  return {
+  const api = {
     n, pos, jumpTo,
     index: () => wrap(Math.round(pos())),
     // to: əsl indeks; -1 və ya n ola bilər — surətə sürüşür, sonra settle əslinə qaytarır
     go(to) { track.scrollTo({ left: (to + k) * step(), behavior: "smooth" }); },
-    by(d) { this.go(Math.round(pos()) + d); },
-    destroy() { ro.disconnect(); clearTimeout(st); track.removeEventListener("scroll", onScroll); track.removeEventListener("scrollend", onEnd); },
+    by(d) { api.go(Math.round(pos()) + d); },
+    destroy() { ro.disconnect(); clearTimeout(st); clearTimeout(idle); track.removeEventListener("scroll", onScroll); track.removeEventListener("scrollend", onEnd); track.removeEventListener("wheel", onWheel); },
   };
+  return api;
 }
 
 /**
@@ -379,7 +409,6 @@ function orderRow(o, who, k) {
   const label = who === "client" ? t("d.client") : t("d.by");
   // usta profilində sifarişçinin ustaya verdiyi, sifarişçi profilində ustanın sifarişçiyə verdiyi rəy
   const stars = who === "client" ? o.stars : o.cs;
-  const note = who === "client" ? o.note : o.cnote;
   return `
     <li class="order">
       <button class="order__img" type="button" ${who === "client" ? `data-slide="${k}"` : `data-detail="${o.pro}"`} aria-label="${esc(L(o.title))}">
@@ -387,7 +416,6 @@ function orderRow(o, who, k) {
       <div class="order__body">
         <b>${esc(L(o.title))}</b>
         <span class="muted">${label}: <button class="linkbtn" type="button" data-detail="${other.id}">${esc(other.name)}</button></span>
-        ${note ? `<q class="order__note">${esc(L(note))}</q>` : ""}
         ${who === "pro" && o.late ? `<span class="pill pill--warn order__flag"><span class="ms">warning</span>${t("warn.late")}</span>` : ""}
       </div>
       <div class="order__meta">
@@ -609,12 +637,12 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 /**
  * İrad 16: fonlar arasında keçid sürüşdürmə mövqeyinə bağlıdır (opacity scrub),
  * hər fon da öz kartı boyunca yavaşca yaxınlaşır (1.0 → 1.08).
- * Reduced-motion: bu söndürülür, köhnə sinif-əsaslı (is-on) dəyişmə qalır.
+ * Reduced-motion: solub-açılma qalır (hərəkət deyil), yalnız zoom və parallaks sönür.
+ * Diqqət: şəkil özü də inline style-dadır — bütün style atributunu silmək olmaz.
  */
 function storyScrub() {
   const bgs = $$(".story__bg");
   if (!bgs.length) return;
-  if (reduceMotion.matches) { bgs.forEach((b) => b.removeAttribute("style")); return; }
   const steps = $$(".story__step");
   const mid = innerHeight / 2;
   const c = steps.map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
@@ -628,7 +656,7 @@ function storyScrub() {
   bgs.forEach((b, k) => {
     const d = f - k;                                        // -1..0: gəlir, 0..1: gedir
     const op = Math.max(0, Math.min(1, 1 - Math.abs(d) * 1.6 + 0.3));
-    const zoom = 1 + 0.08 * Math.max(0, Math.min(1, (d + 1) / 2));
+    const zoom = reduceMotion.matches ? 1 : 1 + 0.08 * Math.max(0, Math.min(1, (d + 1) / 2));
     b.style.opacity = op.toFixed(3);
     b.style.transform = `scale(${zoom.toFixed(4)})`;
   });
@@ -636,12 +664,15 @@ function storyScrub() {
 
 /** Yumşaq parallaks: fon şəkilləri məzmundan yavaş hərəkət edir */
 function parallax() {
-  if (reduceMotion.matches) return;
   const story = $("#categories.story");
   if (story) {
     const r = story.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0) { $("#storyBgs").style.transform = `translateY(${(-r.top * 0.06).toFixed(1)}px)`; storyScrub(); }
+    if (r.top < innerHeight && r.bottom > 0) {
+      storyScrub();                                   // yumşaq keçid həmişə
+      if (!reduceMotion.matches) $("#storyBgs").style.transform = `translateY(${(-r.top * 0.06).toFixed(1)}px)`;
+    }
   }
+  if (reduceMotion.matches) return;
   const bg = $("#lbannerBg");
   if (bg) bg.style.transform = `translateY(${(scrollY * 0.3).toFixed(1)}px)`;
 }
@@ -672,6 +703,26 @@ function renderBanner() {
 /* ---------- 6. Detal pəncərəsi ---------- */
 const closeBtn = () => `<form method="dialog"><button class="icon-btn dlg__close" aria-label="${t("common.close")}"><span class="ms">close</span></button></form>`;
 const fact = (label, value) => `<div class="fact"><small>${label}</small><b>${value}</b></div>`;
+/** İrad 22: kliklənən fakt — pəncərənin içində uyğun bölməyə sürüşdürür */
+const factLink = (label, value, target) =>
+  `<button class="fact fact--link" type="button" data-jump="${target}"><small>${label}</small><b>${value}</b><span class="ms fact__go">chevron_right</span></button>`;
+
+/** Bir rəy. dir = "pro" (sifarişçi ustaya yazıb) və ya "client" (usta sifarişçiyə yazıb) */
+function reviewRow(o, dir) {
+  const author = dir === "pro" ? clientById(o.client) : proById(o.pro);
+  const stars = dir === "pro" ? o.stars : o.cs;
+  const text = dir === "pro" ? o.note : o.cnote;
+  return `
+    <li class="rrow">
+      <div class="rrow__top">
+        <span class="order__stars" role="img" aria-label="${stars}/5">${starsTxt(stars)}</span>
+        <small class="muted">${monthYear(o.date)}</small>
+      </div>
+      ${text ? `<p class="rrow__text">“${esc(L(text))}”</p>` : ""}
+      ${dir === "client" && o.late ? `<span class="pill pill--warn order__flag"><span class="ms">warning</span>${t("warn.late")}</span>` : ""}
+      <small class="muted"><button class="linkbtn" type="button" data-detail="${author.id}">${esc(author.name)}</button> · ${esc(L(o.title))}</small>
+    </li>`;
+}
 
 function openDetail(id) {
   const dlg = $("#detail");
@@ -696,8 +747,8 @@ function openDetail(id) {
       <span class="pill pill--brand" style="align-self:flex-start">${t("card.match", { n: p.match })}</span>
       <p>${esc(L(p.bio))}</p>
       <div class="dlg__facts">
-        ${fact(t("d.rating"), `★ ${p.rating.toFixed(1)} · ${t("card.reviews", { n: p.reviews })}`)}
-        ${fact(t("d.jobs"), p.jobs)}
+        ${factLink(t("d.rating"), `★ ${p.rating.toFixed(1)} · ${t("card.reviews", { n: p.reviews })}`, "#secRev")}
+        ${factLink(t("d.jobs"), p.jobs, "#secDone")}
         ${fact(t("d.since"), t("d.since.val", { n: 2026 - p.since }))}
         ${fact(t("d.region"), regionName(p.region))}
         ${fact(t("d.price"), `${money(p.price)} AZN${t("unit." + p.unit)}`)}
@@ -708,7 +759,9 @@ function openDetail(id) {
         <a class="btn btn--soft btn--wa" href="${WA}?text=${waText}" target="_blank" rel="noopener">${WA_ICON}${t("d.wa")}</a>
         <button class="btn btn--soft" type="button" data-toast="toast.msg"><span class="ms">mail</span>${t("d.msg")}</button>
       </div>
-      <section class="orders"><h3>${t("d.done")} <span class="muted">· ${done.length}</span></h3>
+      <section class="orders" id="secRev"><h3>${t("d.reviews")} <span class="muted">· ${done.length}</span></h3>
+        <ul>${done.map((o) => reviewRow(o, "pro")).join("")}</ul></section>
+      <section class="orders" id="secDone"><h3>${t("d.done")} <span class="muted">· ${done.length}</span></h3>
         <ul>${done.map((o, k) => orderRow(o, "client", k)).join("")}</ul></section>`;
   } else {
     const who = clientById(j.client);
@@ -772,9 +825,14 @@ function openClient(cl) {
       <div><h2 id="detailTitle">${esc(cl.name)} ${cl.verified ? '<span class="ms ms--fill verified">verified</span>' : ""}</h2>
       <p class="muted">${t("d.client")} · ${regionName(cl.region)} · ${t("d.member", { n: cl.since })}</p></div>
     </div>
-    <div class="dlg__facts">${fact(t("c.rating"), cl.reviews ? `★ ${cl.rating.toFixed(1)} · ${t("card.reviews", { n: cl.reviews })}` : t("c.none"))}</div>
+    <div class="dlg__facts">
+      ${cl.reviews ? factLink(t("c.rating"), `★ ${cl.rating.toFixed(1)} · ${t("card.reviews", { n: cl.reviews })}`, "#secRev") : fact(t("c.rating"), t("c.none"))}
+      ${factLink(t("d.orders"), past.length, "#secPast")}
+    </div>
     ${clientWarn(cl) ? `<div>${clientWarn(cl)}</div>` : ""}
-    <section class="orders"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3>
+    ${past.length ? `<section class="orders" id="secRev"><h3>${t("d.reviews.client")} <span class="muted">· ${past.length}</span></h3>
+      <ul>${past.map((o) => reviewRow(o, "client")).join("")}</ul></section>` : ""}
+    <section class="orders" id="secPast"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3>
       <ul>${past.map((o) => orderRow(o, "pro")).join("")}</ul></section>
     ${open.length ? `<section class="orders"><h3>${t("d.openjobs")}</h3><ul>${open.map((j) => `
       <li class="order"><div class="order__body"><b>${esc(L(j.title))}</b><span class="muted">${money(j.budget)} AZN · ${regionName(j.region)}</span></div>
@@ -982,6 +1040,16 @@ function bind() {
 
     const det = e.target.closest("[data-detail]");
     if (det && (!e.target.closest("dialog") || e.target.closest("#detail"))) { if ($("#suggest")) $("#suggest").hidden = true; return openDetail(det.dataset.detail); }
+
+    const jump = e.target.closest("[data-jump]");
+    if (jump) {
+      const sec = $(jump.dataset.jump, $("#detail"));
+      if (!sec) return;
+      sec.scrollIntoView({ behavior: reduceMotion.matches ? "auto" : "smooth", block: "start" });
+      sec.classList.remove("is-flash"); void sec.offsetWidth; sec.classList.add("is-flash");
+      clearTimeout(sec._flash); sec._flash = setTimeout(() => sec.classList.remove("is-flash"), 1500);
+      return;
+    }
 
     const sl = e.target.closest("[data-slide]");
     if (sl) return $("#dSlider")?._slider?.go(+sl.dataset.slide);
