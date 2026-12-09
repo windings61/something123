@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="az" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elanlar — YourDeal</title>
+  <meta name="description" content="Peşə sahibləri öz sahələrinə uyğun işləri tapır, sifarişçilər isə axtardıqları ustanı.">
+  <link rel="icon" href="assets/logo.svg">
+  <!-- Tema və şrift: səhifə çəkilməmişdən əvvəl tətbiq olunur ki, "parıltı" olmasın -->
+  <script>
+    (function () {
+      var d = document.documentElement, t = localStorage.getItem("yd-theme");
+      d.setAttribute("data-theme", (t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+      d.setAttribute("data-font", localStorage.getItem("yd-font") || "warm");
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Şriftlər: başlıq (serif) + mətn (sans) + vurğu (əl yazısı). Hamısında ə, ğ və kiril var -->
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Nunito:wght@400;600;700&family=Caveat:wght@600&family=Playfair+Display:wght@600&family=Manrope:wght@400;600;700&family=Literata:opsz,wght@7..72,600&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body data-page="list">
+  <div id="site-header"></div>
+
+  <main id="main">
+    <!-- ============ Başlıq zolağı — fon seçilmiş sahəyə görə dəyişir ============ -->
+    <section class="lbanner" id="lbanner">
+      <div class="lbanner__bg" id="lbannerBg" aria-hidden="true"></div>
+      <div class="container lbanner__inner">
+        <div class="dock">
+        <p class="crumbs"><a href="index.html" data-i18n="nav.home">Ana səhifə</a><span class="ms">chevron_right</span><span id="crumbCat"></span></p>
+        <h1 id="resultsTitle"></h1>
+        <p class="lbanner__sub" id="resultsSub"></p>
+        </div>
+        <form class="search search--banner" id="heroSearch" role="search" autocomplete="off">
+          <label class="field">
+            <span class="ms">search</span>
+            <span class="visually-hidden" data-i18n="search.label">Axtarış</span>
+            <input id="q" type="search" aria-autocomplete="list" aria-controls="suggest">
+          </label>
+          <button class="btn btn--primary btn--lg" type="submit"><span data-i18n="search.btn">Axtar</span><span class="ms">arrow_forward</span></button>
+          <div class="suggest" id="suggest" role="listbox" hidden></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ Nəticələr ============ -->
+    <section class="band band--alt" id="results">
+      <div class="container">
+        <div class="listhead">
+          <div class="tabs" role="tablist">
+            <button role="tab" data-tab="pros" aria-selected="true"><span data-i18n="tab.pros">Peşə sahibləri</span><span class="count" id="countPros"></span></button>
+            <button role="tab" data-tab="jobs" aria-selected="false"><span data-i18n="tab.jobs">İş elanları</span><span class="count" id="countJobs"></span></button>
+          </div>
+        </div>
+
+        <div class="filterbar">
+          <div class="chips chips--scroll" id="fCats" role="group" data-i18n-aria="f.category"></div>
+          <button class="btn btn--soft" id="openFilters" type="button"><span class="ms">tune</span><span data-i18n="f.title">Filtrlər</span><span class="badge" id="fCount" hidden></span></button>
+        </div>
+
+        <div class="toolbar">
+          <p class="toolbar__count" id="resultCount"></p>
+          <div class="active-chips" id="activeChips"></div>
+          <label class="sort"><span data-i18n="sort.label">Sırala:</span>
+            <select class="select" id="sort">
+              <option value="match" data-i18n="sort.match">Ən uyğun</option>
+              <option value="rating" data-i18n="sort.rating">Reytinq</option>
+              <option value="price" data-i18n="sort.price">Qiymət (ucuzdan)</option>
+              <option value="new" data-i18n="sort.new">Ən yeni</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid" id="grid" aria-live="polite"></div>
+        <div class="empty" id="empty" hidden>
+          <span class="ms">search_off</span>
+          <h3 data-i18n="empty.title">Heç nə tapılmadı</h3>
+          <p data-i18n="empty.text">Filtrləri bir az genişləndirin və ya başqa söz yazın.</p>
+          <button class="btn btn--soft" id="emptyReset" type="button" data-i18n="f.reset">Sıfırla</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Ətraflı filtrlər paneli -->
+    <div class="sheet-overlay" id="sheetOverlay" hidden></div>
+    <aside class="filters" id="filters" aria-labelledby="filtersTitle">
+      <div class="filters__head">
+        <h3 id="filtersTitle" data-i18n="f.title">Filtrlər</h3>
+        <button class="icon-btn" id="closeFilters" type="button" data-i18n-aria="common.close"><span class="ms">close</span></button>
+      </div>
+      <div class="fgroup">
+        <h4><label for="fRegion" data-i18n="f.region">Ərazi</label></h4>
+        <select class="select" id="fRegion"></select>
+      </div>
+      <div class="fgroup">
+        <h4><label for="fPrice" id="fPriceLabel"></label></h4>
+        <input class="range" type="range" id="fPrice">
+        <div class="range-row"><span id="fPriceMin"></span><b id="fPriceVal"></b></div>
+      </div>
+      <div class="fgroup">
+        <h4 data-i18n="f.rating">Minimum reytinq</h4>
+        <div class="chips" id="fRating"></div>
+      </div>
+      <div class="fgroup">
+        <label class="switch"><input type="checkbox" id="fVerified"><span class="switch__ui"></span><span data-i18n="f.verified">Yalnız təsdiqlənmiş</span></label>
+        <label class="switch"><input type="checkbox" id="fUrgent"><span class="switch__ui"></span><span id="fUrgentLabel"></span></label>
+      </div>
+      <div class="filters__foot">
+        <button class="btn btn--ghost" id="fReset" type="button"><span class="ms">restart_alt</span><span data-i18n="f.reset">Sıfırla</span></button>
+        <button class="btn btn--primary" id="fApply" type="button"></button>
+      </div>
+    </aside>
+
+  </main>
+
+  <div id="site-footer"></div>
+  <script src="layout.js"></script>
+  <script src="i18n.js"></script>
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

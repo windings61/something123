@@ -44,12 +44,17 @@ const PRICE = {
 };
 
 /* ---------- 2. Vəziyyət (state) ---------- */
+const PAGE = document.body.dataset.page;          // home | list | contact
+const params = new URLSearchParams(location.search);
+const savedRole = localStorage.getItem("yd-role") || "client";
+
 const state = {
   lang: localStorage.getItem("yd-lang") || "az",
-  role: "client",   // client = usta axtarır, pro = iş axtarır
-  tab: "pros",      // pros | jobs
-  q: "",
-  cats: new Set(),
+  role: savedRole,  // client = usta axtarır, pro = iş axtarır
+  // URL-dən gələn dəyərlər yalnız icazəli siyahıdan qəbul olunur (XSS-ə qarşı)
+  tab: ["pros", "jobs"].includes(params.get("tab")) ? params.get("tab") : (savedRole === "client" ? "pros" : "jobs"),
+  q: params.get("q") || "",
+  cats: new Set(CATEGORIES.some((c) => c.id === params.get("cat")) ? [params.get("cat")] : []),
   region: "all",
   price: null,      // null = məhdudiyyət yoxdur
   rating: 0,
@@ -129,54 +134,74 @@ function isPriceActive() {
  */
 function createSlider(el, slides, opts = {}) {
   if (el._slider) el._slider.destroy();
-  let i = 0, timer = null;
+  let i = 0, timer = null, resume = null;
+  const many = slides.length > 1;
   el.innerHTML = `
     <div class="slider__track">
       ${slides.map((s, n) => `
         <div class="slider__slide" role="group" aria-roledescription="slide" aria-label="${n + 1} / ${slides.length}">
-          <img src="${s.src}" alt="${esc(s.alt || "")}" ${n ? 'loading="lazy"' : ""}>
+          <img src="${s.src}" alt="${esc(s.alt || "")}" draggable="false" ${n ? 'loading="lazy"' : ""}>
           ${s.caption || ""}
         </div>`).join("")}
     </div>
-    ${slides.length > 1 ? `
+    ${many ? `
       <button class="slider__nav slider__nav--prev" type="button" aria-label="${t("slider.prev")}"><span class="ms">chevron_left</span></button>
       <button class="slider__nav slider__nav--next" type="button" aria-label="${t("slider.next")}"><span class="ms">chevron_right</span></button>
       <div class="slider__dots">${slides.map((_, n) => `<button type="button" aria-label="${t("slider.goto", { n: n + 1 })}"></button>`).join("")}</div>` : ""}
   `;
   const track = $(".slider__track", el);
   const dots = $$(".slider__dots button", el);
+  const mark = () => dots.forEach((d, k) => d.setAttribute("aria-current", k === i));
 
-  function go(n) {
+  // Sürüşdürmə brauzerin özünə həvalə olunub (scroll-snap): touchpad, barmaq, klaviatura
+  function go(n, smooth = true) {
     i = (n + slides.length) % slides.length;
-    track.style.transform = `translateX(-${i * 100}%)`;
-    dots.forEach((d, k) => d.setAttribute("aria-current", k === i));
+    track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
+    mark();
   }
-  const next = () => go(i + 1);
-  const prev = () => go(i - 1);
-  const start = () => { if (opts.autoplay && slides.length > 1) { stop(); timer = setInterval(next, opts.autoplay); } };
-  const stop = () => clearInterval(timer);
+  const stop = () => { clearInterval(timer); clearTimeout(resume); };
+  const start = () => { stop(); if (opts.autoplay && many) timer = setInterval(() => go(i + 1), opts.autoplay); };
+  // İstifadəçi toxunanda avtomatik dönmə dayanır, 10 saniyə sakitlikdən sonra davam edir
+  const pause = () => { stop(); if (opts.autoplay) resume = setTimeout(start, 10000); };
+  const userGo = (n) => { pause(); go(n); };
 
-  $(".slider__nav--next", el)?.addEventListener("click", next);
-  $(".slider__nav--prev", el)?.addEventListener("click", prev);
-  dots.forEach((d, k) => d.addEventListener("click", () => go(k)));
+  $(".slider__nav--next", el)?.addEventListener("click", () => userGo(i + 1));
+  $(".slider__nav--prev", el)?.addEventListener("click", () => userGo(i - 1));
+  dots.forEach((d, k) => d.addEventListener("click", () => userGo(k)));
 
-  // Barmaqla sürüşdürmə
-  let x0 = null;
-  const down = (e) => { x0 = e.clientX; };
-  const up = (e) => {
+  // Hansı şəkil görünürsə, nöqtə ona keçir
+  let st;
+  track.addEventListener("scroll", () => {
+    clearTimeout(st);
+    st = setTimeout(() => { i = Math.round(track.scrollLeft / track.clientWidth); mark(); }, 80);
+  }, { passive: true });
+  ["wheel", "touchstart"].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
+
+  // Siçanla çəkmə (touchpad və barmaq onsuz da native işləyir)
+  let x0 = null, s0 = 0, moved = 0;
+  track.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || !many) return;
+    x0 = e.clientX; s0 = track.scrollLeft; moved = 0; pause();
+    el.classList.add("is-dragging");
+  });
+  addEventListener("pointermove", (e) => {
     if (x0 === null) return;
-    const dx = e.clientX - x0; x0 = null;
-    if (Math.abs(dx) > 40) (dx < 0 ? next : prev)();
-  };
-  track.addEventListener("pointerdown", down);
-  track.addEventListener("pointerup", up);
-  el.addEventListener("mouseenter", stop);
-  el.addEventListener("mouseleave", start);
-  el.tabIndex = 0;
-  el.onkeydown = (e) => { if (e.key === "ArrowRight") next(); if (e.key === "ArrowLeft") prev(); };
+    moved = e.clientX - x0;
+    track.scrollLeft = s0 - moved;
+  });
+  addEventListener("pointerup", () => {
+    if (x0 === null) return;
+    x0 = null; el.classList.remove("is-dragging");
+    const w = track.clientWidth || 1;
+    const base = Math.round(s0 / w);
+    go(Math.abs(moved) > w * 0.15 ? base + (moved < 0 ? 1 : -1) : base);
+  });
 
-  go(0); start();
-  el._slider = { destroy: stop };
+  el.tabIndex = 0;
+  el.onkeydown = (e) => { if (e.key === "ArrowRight") userGo(i + 1); if (e.key === "ArrowLeft") userGo(i - 1); };
+
+  mark(); start();
+  el._slider = { destroy: stop, go: userGo };
   return el._slider;
 }
 
@@ -190,49 +215,40 @@ function applyStaticI18n() {
   $$("[data-i18n-ph]").forEach((el) => (el.placeholder = t(el.dataset.i18nPh)));
   $$("[data-i18n-aria]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.i18nAria)));
   $("#langLabel").textContent = state.lang.toUpperCase();
+  $("#langFlag").innerHTML = flag(state.lang);
   $$("[data-lang]").forEach((b) => b.setAttribute("aria-selected", b.dataset.lang === state.lang));
 }
 
 function renderHero() {
-  $("#heroTitle").innerHTML = t(`hero.title.${state.role}`);
-  $("#heroLead").textContent = t(`hero.lead.${state.role}`);
-  $("#q").placeholder = t(`search.ph.${state.role}`);
+  if ($("#q")) $("#q").placeholder = t(`search.ph.${state.role}`);
+  if ($("#q") && state.q && !$("#q").value) $("#q").value = state.q;
   $$(".role__opt").forEach((b) => {
     const on = b.dataset.role === state.role;
     b.classList.toggle("is-active", on);
     b.setAttribute("aria-selected", on);
   });
-  const ctaKey = state.role === "client" ? "cta.post.client" : "cta.post.pro";
-  ["#headerCta", "#drawerCta"].forEach((s) => { $(s).dataset.i18n = ctaKey; $(s).textContent = t(ctaKey); });
-
-  const quick = state.role === "client" ? ["plumbing", "events", "tutoring", "cleaning"] : ["repair", "it", "electric", "interior"];
-  $("#quick").innerHTML = `<span>${t("search.popular")}</span>` + quick.map((id) => {
-    const c = catById(id);
-    return `<button class="chip" type="button" data-cat-go="${id}"><span class="ms">${c.icon}</span>${L(c.name)}</button>`;
-  }).join("");
 }
 
 function renderHeroSlider() {
   createSlider($("#heroSlider"), HERO_SLIDES.map((s) => ({
     src: photo(s.img, 900),
     alt: L(s.t),
-    caption: `<div class="slider__caption"><span class="ms">${s.icon}</span><span><b>${L(s.t)}</b><small>${L(s.s)}</small></span></div>`,
+    caption: `<span class="slider__label">${L(s.t)}</span>`,
   })), { autoplay: +$("#heroSlider").dataset.autoplay });
 }
 
 function renderRegions() {
-  const opts = REGIONS.map((r) => `<option value="${r.id}">${L(r.name)}</option>`).join("");
-  ["#heroRegion", "#fRegion"].forEach((s) => { $(s).innerHTML = opts; $(s).value = state.region; });
+  $("#fRegion").innerHTML = REGIONS.map((r) => `<option value="${r.id}">${L(r.name)}</option>`).join("");
+  $("#fRegion").value = state.region;
 }
 
 function renderCats() {
-  const counts = (id) => (state.role === "client" ? PROS : JOBS).filter((x) => x.cat === id).length;
+  const list = state.role === "client" ? PROS : JOBS;
   const key = state.role === "client" ? "cats.count.pros" : "cats.count.jobs";
   $("#cats").innerHTML = CATEGORIES.map((c) => `
     <button class="cat" type="button" data-cat-go="${c.id}">
-      <img src="${photo(c.img, 160)}" alt="" loading="lazy">
-      <span><b>${L(c.name)}</b><small>${t(key, { n: counts(c.id) * 37 + 12 })}</small></span>
-      <span class="ms">arrow_forward</span>
+      <span class="ms">${c.icon}</span>
+      <span><b>${L(c.name)}</b><small>${t(key, { n: list.filter((x) => x.cat === c.id).length * 37 + 12 })}</small></span>
     </button>`).join("");
 }
 
@@ -264,31 +280,60 @@ function renderFilters() {
   $("#sort").value = state.sort;
 }
 
+const clientById = (id) => CLIENTS.find((c) => c.id === id);
+const proById = (id) => PROS.find((p) => p.id === id);
+// Brauzerin "az" tarix formatı zəifdir ("2026 M08"), ona görə ay adları əl ilə
+const MONTHS = {
+  az: ["yan", "fev", "mar", "apr", "may", "iyn", "iyl", "avq", "sen", "okt", "noy", "dek"],
+  en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  ru: ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"],
+};
+const monthYear = (d) => {
+  const [y, m] = d.split("-").map(Number);
+  return `${MONTHS[state.lang][m - 1]} ${y}`;
+};
+const starsTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+
+/** Bir sifariş sətri. who = "client" (usta profilində) və ya "pro" (sifarişçi profilində) */
+function orderRow(o, who, k) {
+  const other = who === "client" ? clientById(o.client) : proById(o.pro);
+  const label = who === "client" ? t("d.client") : t("d.by");
+  return `
+    <li class="order">
+      <button class="order__img" type="button" ${who === "client" ? `data-slide="${k}"` : `data-detail="${o.pro}"`} aria-label="${esc(L(o.title))}">
+        <img src="${photo(o.photo, 160)}" alt="" loading="lazy"></button>
+      <div class="order__body">
+        <b>${esc(L(o.title))}</b>
+        <span class="muted">${label}: <button class="linkbtn" type="button" data-detail="${other.id}">${esc(other.name)}</button></span>
+      </div>
+      <div class="order__meta">
+        <span class="order__stars" aria-label="${o.stars}/5">${starsTxt(o.stars)}</span>
+        <small>${money(o.price)} AZN · ${monthYear(o.date)}</small>
+      </div>
+    </li>`;
+}
+
 function proCard(p) {
-  const c = catById(p.cat);
   return `
   <article class="card" data-detail="${p.id}">
-    <div class="card__media">
-      <img src="${photo(p.photos[0], 600)}" alt="${esc(L(p.title))}" loading="lazy">
-      <span class="pill pill--green match"><span class="ms ms--fill">auto_awesome</span>${t("card.match", { n: p.match })}</span>
-      ${p.today ? `<span class="pill pill--teal tl"><span class="ms">event_available</span>${t("card.today")}</span>` : ""}
-      <span class="pill pill--plain card__photos"><span class="ms">photo_library</span>${p.photos.length}</span>
-    </div>
+    <img class="card__img" src="${photo(p.photos[0], 600)}" alt="${esc(L(p.title))}" loading="lazy">
     <div class="card__body">
       <div class="card__title-row">
         <h3>${esc(p.name)}</h3>
-        ${p.verified ? `<span class="ms ms--fill verified" title="${t("card.verified")}">verified</span>` : ""}
-        ${p.isNew ? `<span class="pill pill--teal">${t("card.new")}</span>` : ""}
+        ${p.verified ? `<span class="ms ms--fill verified" role="img" aria-label="${t("card.verified")}" title="${t("card.verified")}">verified</span>` : ""}
       </div>
-      <p class="muted" style="font-size:.9rem;margin-top:-.35rem"><span class="ms" style="font-size:16px;vertical-align:-3px">${c.icon}</span> ${esc(L(p.title))}</p>
+      <p class="card__role">${esc(L(p.title))}</p>
       <div class="meta">
-        <span><span class="ms ms--fill star">star</span><b style="color:var(--text)">${p.rating.toFixed(1)}</b> (${p.reviews})</span>
+        <span><span class="ms ms--fill star">star</span><b>${p.rating.toFixed(1)}</b> (${p.reviews})</span>
         <span><span class="ms">location_on</span>${regionName(p.region)}</span>
-        <span><span class="ms">task_alt</span>${t("card.jobs", { n: p.jobs })}</span>
+      </div>
+      <div class="card__tags">
+        <span class="pill pill--brand">${t("card.match", { n: p.match })}</span>
+        ${p.today ? `<span class="pill pill--accent"><span class="ms">event_available</span>${t("card.today")}</span>` : ""}
       </div>
       <div class="card__foot">
         <span class="price">${money(p.price)} AZN<small>${t("unit." + p.unit)}</small></span>
-        <button class="btn btn--primary" type="button" data-detail="${p.id}">${t("card.view")}</button>
+        <button class="btn btn--soft" type="button" data-detail="${p.id}">${t("card.view")}</button>
       </div>
     </div>
   </article>`;
@@ -296,19 +341,12 @@ function proCard(p) {
 
 function jobCard(j) {
   const c = catById(j.cat);
-  const hasImg = j.photos.length > 0;
   return `
   <article class="card" data-detail="${j.id}">
-    ${hasImg ? `
-    <div class="card__media">
-      <img src="${photo(j.photos[0], 600)}" alt="" loading="lazy">
-      <span class="pill pill--green match"><span class="ms ms--fill">auto_awesome</span>${t("card.match", { n: j.match })}</span>
-      ${j.urgent ? `<span class="pill pill--warn tl"><span class="ms">bolt</span>${t("card.urgent")}</span>` : ""}
-    </div>` : ""}
     <div class="card__body">
       <div class="job__top">
-        <span class="pill pill--teal"><span class="ms">${c.icon}</span>${L(c.name)}</span>
-        ${!hasImg && j.urgent ? `<span class="pill pill--warn"><span class="ms">bolt</span>${t("card.urgent")}</span>` : ""}
+        <span class="pill pill--plain"><span class="ms">${c.icon}</span>${L(c.name)}</span>
+        ${j.urgent ? `<span class="pill pill--warn"><span class="ms">bolt</span>${t("card.urgent")}</span>` : ""}
         <time>${ago(j.mins)}</time>
       </div>
       <h3>${esc(L(j.title))}</h3>
@@ -318,7 +356,7 @@ function jobCard(j) {
         <span><span class="ms">event</span>${j.days <= 1 ? t("deadline.today") : t("deadline", { n: j.days })}</span>
         <span><span class="ms">forum</span>${t("card.offers", { n: j.offers })}</span>
       </div>
-      <div class="matchbar"><span>${t("card.match.you")}</span><span class="matchbar__track"><span class="matchbar__fill" style="display:block;width:${j.match}%"></span></span><b>${j.match}%</b></div>
+      <div class="card__tags"><span class="pill pill--brand">${t("card.match", { n: j.match })}</span></div>
       <div class="card__foot">
         <span class="price">${money(j.budget)} AZN</span>
         <button class="btn btn--primary" type="button" data-detail="${j.id}">${t("card.offer")}</button>
@@ -354,27 +392,41 @@ function renderResults() {
   if (state.verified) chips.push(["verified", t("f.verified")]);
   if (state.urgent) chips.push(["urgent", t(`f.urgent.${state.tab}`)]);
   $("#activeChips").innerHTML = chips.map(([k, label]) =>
-    `<button class="chip chip--x" type="button" data-unset="${k}">${label}<span class="ms">close</span></button>`).join("");
+    `<button class="chip chip--x" type="button" data-unset="${esc(k)}">${label}<span class="ms">close</span></button>`).join("");
+  if ($("#lbanner")) renderBanner();
 }
 
 function renderSteps() {
   $$("[data-how]").forEach((b) => b.setAttribute("aria-selected", b.dataset.how === state.how));
-  const icons = state.how === "client" ? ["edit_note", "compare", "call"] : ["badge", "filter_alt", "payments"];
+  const icons = state.how === "client" ? ["edit_note", "compare_arrows", "call"] : ["badge", "filter_alt", "payments"];
   $("#steps").innerHTML = [1, 2, 3].map((n, k) => `
     <div class="step">
-      <span class="ms">${icons[k]}</span>
-      <span class="step__num">0${n}</span>
+      <span class="step__num"><span class="ms">${icons[k]}</span></span>
+      <small>0${n}</small>
       <h3>${t(`how.${state.how}.${n}.t`)}</h3>
       <p>${t(`how.${state.how}.${n}.d`)}</p>
     </div>`).join("");
 }
 
 function renderReviews() {
-  $("#reviews").innerHTML = REVIEWS.map((r) => `
+  $("#reviews").innerHTML = REVIEWS.map((r) => {
+    const o = r.order && ORDERS.find((x) => x.id === r.order);
+    const pro = o && proById(o.pro);
+    return `
     <figure class="review" style="margin:0">
       <div class="stars">${'<span class="ms ms--fill">star</span>'.repeat(r.stars)}</div>
       <blockquote>“${esc(L(r.text))}”</blockquote>
+      ${pro ? `<button class="review__job" type="button" data-detail="${pro.id}"><span class="ms">${catById(pro.cat).icon}</span>${esc(L(o.title))} · <b>${esc(pro.name)}</b></button>` : ""}
       <footer><span class="avatar">${initials(r.name)}</span><span><b>${esc(r.name)}</b><br><span class="muted">${t("review.role." + r.role)} · ${regionName(r.city)}</span></span></footer>
+    </figure>`;
+  }).join("");
+}
+
+function renderTeam() {
+  $("#teamList").innerHTML = TEAM.map((m) => `
+    <figure class="member">
+      <span class="member__av">${initials(m.name)}</span>
+      <figcaption><b>${esc(m.name)}</b><span class="muted">${esc(L(m.role))}</span></figcaption>
     </figure>`).join("");
 }
 
@@ -395,16 +447,99 @@ function renderTheme() {
 
 function renderAll() {
   applyStaticI18n();
-  renderHero();
-  renderHeroSlider();
-  renderRegions();
-  renderCats();
-  renderFilters();
-  renderResults();
-  renderSteps();
-  renderReviews();
-  renderContact();
   renderTheme();
+  renderMenus();
+  renderHero();
+  if ($("#heroSlider")) renderHeroSlider();
+  if ($("#storySteps")) renderStory();
+  if ($("#grid")) { renderRegions(); renderFilters(); renderResults(); }
+  if ($("#steps")) renderSteps();
+  if ($("#reviews")) renderReviews();
+  if ($("#teamList")) renderTeam();
+  if ($("#contactForm")) renderContact();
+  renderFontPick();
+}
+
+function renderFontPick() {
+  $$("button[data-font]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.font === document.documentElement.dataset.font));
+}
+
+/** Hover menyu + mobil menyu: sahələr şəkilləri ilə */
+function renderMenus() {
+  const href = (c) => `elanlar.html?cat=${c.id}&tab=${state.role === "client" ? "pros" : "jobs"}`;
+  $("#megaCats").innerHTML = CATEGORIES.map((c) => `
+    <a href="${href(c)}"><img src="${photo(c.bg, 120)}" alt="" loading="lazy"><span>${L(c.name)}<small>${L(c.tag)}</small></span></a>`).join("");
+  $("#drawerCats").innerHTML = CATEGORIES.map((c) => `<a class="chip" href="${href(c)}"><span class="ms">${c.icon}</span>${L(c.name)}</a>`).join("");
+}
+
+/** Ana səhifə: hər sahə öz fon şəkli ilə — sürüşdürdükcə dəyişir */
+function renderStory() {
+  const list = state.role === "client" ? PROS : JOBS;
+  const key = state.role === "client" ? "cats.count.pros" : "cats.count.jobs";
+  const tab = state.role === "client" ? "pros" : "jobs";
+  $("#storyBgs").innerHTML = CATEGORIES.map((c, i) =>
+    `<div class="story__bg${i === storyIndex ? " is-on" : ""}" style="background-image:url('${photo(c.bg, 1800)}')"></div>`).join("");
+  $("#storySteps").innerHTML = CATEGORIES.map((c, i) => `
+    <div class="story__step${i === storyIndex ? " is-active" : ""}" data-i="${i}">
+      <div class="story__card">
+        <span class="ms">${c.icon}</span>
+        <small>${String(i + 1).padStart(2, "0")} / ${CATEGORIES.length} · ${t(key, { n: list.filter((x) => x.cat === c.id).length * 37 + 12 })}</small>
+        <h3>${L(c.name)}</h3>
+        <p>${L(c.tag)}</p>
+        <a class="btn btn--lg" href="elanlar.html?cat=${c.id}&tab=${tab}">${t("story.go." + state.role)}<span class="ms">arrow_forward</span></a>
+      </div>
+    </div>`).join("") + '<div class="story__end"></div>';
+  watchStory();
+}
+
+let storyIndex = 0, storyObserver = null;
+function watchStory() {
+  storyObserver?.disconnect();
+  // Ekranın ortasına gələn kart "aktiv" olur, fon da onun şəklinə keçir
+  storyObserver = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      storyIndex = +e.target.dataset.i;
+      $$(".story__step").forEach((s, k) => s.classList.toggle("is-active", k === storyIndex));
+      $$(".story__bg").forEach((b, k) => b.classList.toggle("is-on", k === storyIndex));
+    });
+  }, { rootMargin: "-45% 0px -45% 0px" });
+  $$(".story__step").forEach((s) => storyObserver.observe(s));
+}
+
+/** Yumşaq parallaks: fon şəkilləri məzmundan yavaş hərəkət edir */
+function parallax() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const story = $("#categories.story");
+  if (story) {
+    const r = story.getBoundingClientRect();
+    if (r.top < innerHeight && r.bottom > 0) $("#storyBgs").style.transform = `translateY(${(-r.top * 0.06).toFixed(1)}px)`;
+  }
+  const bg = $("#lbannerBg");
+  if (bg) bg.style.transform = `translateY(${(scrollY * 0.3).toFixed(1)}px)`;
+}
+
+/** Elanlar səhifəsi: başlıq zolağının fonu seçilmiş sahənin şəklidir */
+let bannerImg = "";
+function renderBanner() {
+  const one = state.cats.size === 1 ? catById([...state.cats][0]) : null;
+  const img = one ? one.bg : HERO_SLIDES[0].img;
+  $("#crumbCat").textContent = one ? L(one.name) : t("list.all");
+  if (one) { $("#resultsTitle").textContent = L(one.name); $("#resultsSub").textContent = L(one.tag); }
+  if (img !== bannerImg) {
+    bannerImg = img;
+    const bg = $("#lbannerBg");
+    bg.classList.add("is-fading");
+    const pic = new Image();
+    pic.onload = () => { bg.style.backgroundImage = `url('${pic.src}')`; bg.classList.remove("is-fading"); };
+    pic.src = photo(img, 1800);
+  }
+  // URL-i yenilə ki, link paylaşılanda eyni seçim açılsın
+  const u = new URLSearchParams();
+  if (state.tab) u.set("tab", state.tab);
+  if (one) u.set("cat", one.id);
+  if (state.q) u.set("q", state.q);
+  history.replaceState(null, "", "?" + u.toString());
 }
 
 /* ---------- 6. Detal pəncərəsi ---------- */
@@ -415,12 +550,15 @@ function openDetail(id) {
   const dlg = $("#detail");
   const p = PROS.find((x) => x.id === id);
   const j = JOBS.find((x) => x.id === id);
+  const cl = clientById(id);
+  if (cl) return openClient(cl);
   const item = p || j;
   const c = catById(item.cat);
   const photos = item.photos.length ? item.photos : [c.img];
 
   let body;
   if (p) {
+    const done = ORDERS.filter((o) => o.pro === p.id);
     const waText = encodeURIComponent(`Salam, ${p.name}! YourDeal-dan yazıram.`);
     body = `
       <div class="dlg__head">
@@ -428,7 +566,7 @@ function openDetail(id) {
         <div><h2 id="detailTitle">${esc(p.name)} ${p.verified ? '<span class="ms ms--fill verified">verified</span>' : ""}</h2>
         <p class="muted">${esc(L(p.title))}</p></div>
       </div>
-      <span class="pill pill--green" style="align-self:flex-start"><span class="ms ms--fill">auto_awesome</span>${t("card.match", { n: p.match })}</span>
+      <span class="pill pill--brand" style="align-self:flex-start">${t("card.match", { n: p.match })}</span>
       <p>${esc(L(p.bio))}</p>
       <div class="dlg__facts">
         ${fact(t("d.rating"), `★ ${p.rating.toFixed(1)} · ${t("card.reviews", { n: p.reviews })}`)}
@@ -442,10 +580,14 @@ function openDetail(id) {
         <a class="btn btn--primary btn--lg" href="tel:${PHONE}"><span class="ms">call</span>${t("d.call")}</a>
         <a class="btn btn--whatsapp" href="${WA}?text=${waText}" target="_blank" rel="noopener"><span class="ms">chat</span>${t("d.wa")}</a>
         <button class="btn btn--soft" type="button" data-toast="toast.msg"><span class="ms">mail</span>${t("d.msg")}</button>
-      </div>`;
+      </div>
+      <section class="orders"><h3>${t("d.done")} <span class="muted">· ${done.length}</span></h3>
+        <ul>${done.map((o, k) => orderRow(o, "client", k)).join("")}</ul></section>`;
   } else {
+    const who = clientById(j.client);
+    const past = ORDERS.filter((o) => o.client === j.client);
     body = `
-      <div class="job__top"><span class="pill pill--teal"><span class="ms">${c.icon}</span>${L(c.name)}</span>
+      <div class="job__top"><span class="pill pill--plain"><span class="ms">${c.icon}</span>${L(c.name)}</span>
         ${j.urgent ? `<span class="pill pill--warn"><span class="ms">bolt</span>${t("card.urgent")}</span>` : ""}<time>${ago(j.mins)}</time></div>
       <h2 id="detailTitle">${esc(L(j.title))}</h2>
       <p>${esc(L(j.desc))}</p>
@@ -455,7 +597,13 @@ function openDetail(id) {
         ${fact(t("d.region"), regionName(j.region))}
         ${fact(t("d.offers"), j.offers)}
       </div>
-      <p class="meta"><span><span class="ms ${j.verified ? "ms--fill verified" : ""}">${j.verified ? "verified_user" : "help"}</span>${t("d.client")}: ${t(j.verified ? "d.client.ok" : "d.client.no")}</span></p>
+      <div class="whobox">
+        <span class="avatar">${initials(who.name)}</span>
+        <div><span class="muted">${t("d.client")}</span><br><button class="linkbtn" type="button" data-detail="${who.id}"><b>${esc(who.name)}</b></button>
+          ${who.verified ? '<span class="ms ms--fill verified" style="font-size:18px">verified</span>' : ""}
+          <br><small class="muted">${t(j.verified ? "d.client.ok" : "d.client.no")} · ${t("d.member", { n: who.since })}</small></div>
+      </div>
+      ${past.length ? `<section class="orders"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3><ul>${past.map((o) => orderRow(o, "pro")).join("")}</ul></section>` : ""}
       <div class="matchbar"><span>${t("d.match", { n: j.match })}</span><span class="matchbar__track"><span class="matchbar__fill" style="display:block;width:${j.match}%"></span></span></div>
       <form class="form" id="offerForm" novalidate>
         <div class="form__row">
@@ -467,9 +615,7 @@ function openDetail(id) {
       </form>`;
   }
 
-  dlg.innerHTML = `${closeBtn()}<div class="dlg"><div class="dlg__media"><div class="slider" id="dSlider"></div></div><div class="dlg__body">${body}</div></div>`;
-  createSlider($("#dSlider"), photos.map((ph) => ({ src: photo(ph, 900), alt: L(item.title) })));
-  dlg.showModal();
+  showDetail(body, photos.map((ph) => ({ src: photo(ph, 900), alt: L(item.title) })));
 
   $("#offerForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
@@ -477,6 +623,33 @@ function openDetail(id) {
     dlg.close();
     toast(t("toast.offer"));
   });
+}
+
+/** Pəncərəni doldurur; artıq açıqdırsa, məzmunu yerində dəyişir (profildən profilə keçid) */
+function showDetail(body, slides) {
+  const dlg = $("#detail");
+  dlg.innerHTML = `${closeBtn()}<div class="dlg"><div class="dlg__media"><div class="slider" id="dSlider"></div></div><div class="dlg__body">${body}</div></div>`;
+  createSlider($("#dSlider"), slides);
+  if (!dlg.open) dlg.showModal();
+  dlg.scrollTop = 0; $(".dlg__body", dlg).scrollTop = 0;
+}
+
+/** Sifarişçi profili: əvvəlki sifarişləri (kim tamamlayıb) + açıq elanları */
+function openClient(cl) {
+  const past = ORDERS.filter((o) => o.client === cl.id);
+  const open = JOBS.filter((j) => j.client === cl.id);
+  const body = `
+    <div class="dlg__head">
+      <span class="avatar avatar--lg">${initials(cl.name)}</span>
+      <div><h2 id="detailTitle">${esc(cl.name)} ${cl.verified ? '<span class="ms ms--fill verified">verified</span>' : ""}</h2>
+      <p class="muted">${t("d.client")} · ${regionName(cl.region)} · ${t("d.member", { n: cl.since })}</p></div>
+    </div>
+    <section class="orders"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3>
+      <ul>${past.map((o) => orderRow(o, "pro")).join("")}</ul></section>
+    ${open.length ? `<section class="orders"><h3>${t("d.openjobs")}</h3><ul>${open.map((j) => `
+      <li class="order"><div class="order__body"><b>${esc(L(j.title))}</b><span class="muted">${money(j.budget)} AZN · ${regionName(j.region)}</span></div>
+      <button class="btn btn--soft" type="button" data-detail="${j.id}">${t("card.view")}</button></li>`).join("")}</ul></section>` : ""}`;
+  showDetail(body, past.map((o) => ({ src: photo(o.photo, 900), alt: L(o.title) })));
 }
 
 /* ---------- 7. "Elan yerləşdir" / "Usta kimi qoşul" ---------- */
@@ -515,8 +688,9 @@ function openPost(role) {
 
 /* ---------- 8. Forma yoxlaması və bildiriş ---------- */
 function validate(form) {
-  const bad = $$("[required]", form).filter((f) => !f.value.trim());
-  $$("[required]", form).forEach((f) => (f.style.borderColor = bad.includes(f) ? "#c0392b" : ""));
+  const req = $$("[required]", form);
+  const bad = req.filter((f) => !f.value.trim());
+  req.forEach((f) => { f.classList.toggle("is-bad", bad.includes(f)); f.setAttribute("aria-invalid", bad.includes(f)); });
   if (bad.length) { bad[0].focus(); toast(t("toast.fill"), true); return false; }
   return true;
 }
@@ -559,9 +733,10 @@ function renderSuggest() {
 }
 
 function runSearch() {
-  state.q = $("#q").value.trim();
-  state.region = $("#heroRegion").value;
-  state.tab = state.role === "client" ? "pros" : "jobs";
+  const q = $("#q").value.trim();
+  const tab = state.role === "client" ? "pros" : "jobs";
+  if (PAGE !== "list") { location.href = `elanlar.html?tab=${tab}${q ? "&q=" + encodeURIComponent(q) : ""}`; return; }
+  state.q = q;
   $("#suggest").hidden = true;
   renderFilters();
   renderResults();
@@ -571,17 +746,18 @@ function runSearch() {
 /* ---------- 10. Hadisələr ---------- */
 function setRole(role) {
   state.role = role;
+  localStorage.setItem("yd-role", role);
   state.how = role;
   state.tab = role === "client" ? "pros" : "jobs";
   state.price = null;
   renderHero();
-  renderCats();
-  renderFilters();
-  renderResults();
-  renderSteps();
+  renderMenus();
+  if ($("#storySteps")) renderStory();
+  if ($("#steps")) renderSteps();
 }
 
 function goCategory(id) {
+  if (PAGE !== "list") { location.href = `elanlar.html?cat=${id}&tab=${state.role === "client" ? "pros" : "jobs"}`; return; }
   state.cats = new Set([id]);
   state.q = "";
   $("#q").value = "";
@@ -592,6 +768,7 @@ function goCategory(id) {
 }
 
 function toggleSheet(open) {
+  if (!$("#filters")) return;
   $("#filters").classList.toggle("is-open", open);
   $("#sheetOverlay").hidden = !open;
   document.body.style.overflow = open ? "hidden" : "";
@@ -600,7 +777,6 @@ function toggleSheet(open) {
 function resetFilters() {
   Object.assign(state, { q: "", cats: new Set(), region: "all", price: null, rating: 0, verified: false, urgent: false });
   $("#q").value = "";
-  $("#heroRegion").value = "all";
   renderFilters();
   renderResults();
 }
@@ -611,9 +787,9 @@ function bind() {
 
   // Axtarış
   const q = $("#q");
-  q.addEventListener("input", renderSuggest);
-  q.addEventListener("focus", renderSuggest);
-  q.addEventListener("keydown", (e) => {
+  q?.addEventListener("input", renderSuggest);
+  q?.addEventListener("focus", renderSuggest);
+  q?.addEventListener("keydown", (e) => {
     const opts = $$("#suggest button");
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
       e.preventDefault();
@@ -625,7 +801,7 @@ function bind() {
       $("#suggest").hidden = true;
     }
   });
-  $("#heroSearch").addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
+  $("#heroSearch")?.addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
 
   // Tablar
   $$("[data-tab]").forEach((b) => b.addEventListener("click", () => {
@@ -635,34 +811,34 @@ function bind() {
   $$("[data-how]").forEach((b) => b.addEventListener("click", () => { state.how = b.dataset.how; renderSteps(); }));
 
   // Filtrlər
-  $("#fCats").addEventListener("click", (e) => {
+  $("#fCats")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-fcat]"); if (!b) return;
     const id = b.dataset.fcat;
     if (!id) state.cats.clear();
     else state.cats.has(id) ? state.cats.delete(id) : state.cats.add(id);
     renderFilters(); renderResults();
   });
-  $("#fRating").addEventListener("click", (e) => {
+  $("#fRating")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-rating]"); if (!b) return;
     state.rating = +b.dataset.rating; renderFilters(); renderResults();
   });
-  $("#fRegion").addEventListener("change", (e) => { state.region = e.target.value; $("#heroRegion").value = state.region; renderResults(); });
-  $("#fPrice").addEventListener("input", (e) => { state.price = +e.target.value; renderFilters(); renderResults(); });
-  $("#fVerified").addEventListener("change", (e) => { state.verified = e.target.checked; renderResults(); });
-  $("#fUrgent").addEventListener("change", (e) => { state.urgent = e.target.checked; renderResults(); });
-  $("#sort").addEventListener("change", (e) => { state.sort = e.target.value; renderResults(); });
-  $("#fReset").addEventListener("click", resetFilters);
-  $("#emptyReset").addEventListener("click", resetFilters);
-  $("#openFilters").addEventListener("click", () => toggleSheet(true));
-  $("#closeFilters").addEventListener("click", () => toggleSheet(false));
-  $("#fApply").addEventListener("click", () => toggleSheet(false));
-  $("#sheetOverlay").addEventListener("click", () => toggleSheet(false));
-  $("#activeChips").addEventListener("click", (e) => {
+  $("#fRegion")?.addEventListener("change", (e) => { state.region = e.target.value; renderResults(); });
+  $("#fPrice")?.addEventListener("input", (e) => { state.price = +e.target.value; renderFilters(); renderResults(); });
+  $("#fVerified")?.addEventListener("change", (e) => { state.verified = e.target.checked; renderResults(); });
+  $("#fUrgent")?.addEventListener("change", (e) => { state.urgent = e.target.checked; renderResults(); });
+  $("#sort")?.addEventListener("change", (e) => { state.sort = e.target.value; renderResults(); });
+  $("#fReset")?.addEventListener("click", resetFilters);
+  $("#emptyReset")?.addEventListener("click", resetFilters);
+  $("#openFilters")?.addEventListener("click", () => toggleSheet(true));
+  $("#closeFilters")?.addEventListener("click", () => toggleSheet(false));
+  $("#fApply")?.addEventListener("click", () => toggleSheet(false));
+  $("#sheetOverlay")?.addEventListener("click", () => toggleSheet(false));
+  $("#activeChips")?.addEventListener("click", (e) => {
     const b = e.target.closest("[data-unset]"); if (!b) return;
     const k = b.dataset.unset;
     if (k === "q") { state.q = ""; $("#q").value = ""; }
     else if (k.startsWith("cat:")) state.cats.delete(k.slice(4));
-    else if (k === "region") { state.region = "all"; $("#heroRegion").value = "all"; }
+    else if (k === "region") state.region = "all";
     else if (k === "price") state.price = null;
     else if (k === "rating") state.rating = 0;
     else state[k] = false;
@@ -675,7 +851,10 @@ function bind() {
     if (catGo) return goCategory(catGo.dataset.catGo);
 
     const det = e.target.closest("[data-detail]");
-    if (det && !e.target.closest("dialog")) { $("#suggest").hidden = true; return openDetail(det.dataset.detail); }
+    if (det && (!e.target.closest("dialog") || e.target.closest("#detail"))) { if ($("#suggest")) $("#suggest").hidden = true; return openDetail(det.dataset.detail); }
+
+    const sl = e.target.closest("[data-slide]");
+    if (sl) return $("#dSlider")?._slider?.go(+sl.dataset.slide);
 
     const op = e.target.closest("[data-open='post']");
     if (op) { e.preventDefault(); $("#drawer").hidden = true; return openPost(op.dataset.roleSet || state.role); }
@@ -684,16 +863,17 @@ function bind() {
     if (ts) return toast(t(ts.dataset.toast));
 
     // Açıq menyuları bağla
-    if (!e.target.closest(".lang")) { $("#langMenu").hidden = true; $("#langBtn").setAttribute("aria-expanded", false); }
+    if (!e.target.closest("#langBtn") && !e.target.closest("#langMenu")) { $("#langMenu").hidden = true; $("#langBtn").setAttribute("aria-expanded", false); }
+    if (!e.target.closest("#fontBtn") && !e.target.closest("#fontMenu")) { $("#fontMenu").hidden = true; $("#fontBtn").setAttribute("aria-expanded", false); }
     if (!e.target.closest(".fab") || e.target.closest("[data-fab-close]")) { $("#fabMenu").hidden = true; $("#fabBtn").setAttribute("aria-expanded", false); }
-    if (!e.target.closest(".search")) $("#suggest").hidden = true;
+    if (!e.target.closest(".search") && $("#suggest")) $("#suggest").hidden = true;
   });
 
   // Dialoqu fona klikləyəndə bağla
   $$("dialog").forEach((d) => d.addEventListener("click", (e) => { if (e.target === d) d.close(); }));
 
   // Dil
-  $("#langBtn").addEventListener("click", () => {
+  $("#langBtn")?.addEventListener("click", () => {
     const m = $("#langMenu"); m.hidden = !m.hidden;
     $("#langBtn").setAttribute("aria-expanded", !m.hidden);
   });
@@ -704,8 +884,27 @@ function bind() {
     renderAll();
   }));
 
+  // Rəylər karuseli
+  const revStep = (dir) => {
+    const r = $("#reviews"), card = $(".review", r);
+    if (!card) return;
+    const w = card.getBoundingClientRect().width + parseFloat(getComputedStyle(r).columnGap || 16);
+    const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4;
+    if (dir > 0 && end) r.scrollTo({ left: 0, behavior: "smooth" });
+    else if (dir < 0 && r.scrollLeft <= 4) r.scrollTo({ left: r.scrollWidth, behavior: "smooth" });
+    else r.scrollBy({ left: dir * w, behavior: "smooth" });
+  };
+  $("#revPrev")?.addEventListener("click", () => revStep(-1));
+  $("#revNext")?.addEventListener("click", () => revStep(1));
+
+  // Şrift menyusu
+  $("#fontBtn")?.addEventListener("click", () => {
+    const m = $("#fontMenu"); m.hidden = !m.hidden;
+    $("#fontBtn").setAttribute("aria-expanded", !m.hidden);
+  });
+
   // Tema
-  $("#themeBtn").addEventListener("click", () => {
+  $("#themeBtn")?.addEventListener("click", () => {
     const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
     document.documentElement.dataset.theme = next;
     localStorage.setItem("yd-theme", next);
@@ -713,21 +912,41 @@ function bind() {
   });
 
   // Mobil menyu
-  $("#menuBtn").addEventListener("click", () => ($("#drawer").hidden = false));
-  $("#drawer").addEventListener("click", (e) => {
+  $("#menuBtn")?.addEventListener("click", () => ($("#drawer").hidden = false));
+  $("#drawer")?.addEventListener("click", (e) => {
     if (e.target.id === "drawer" || e.target.closest("[data-close='drawer']") || e.target.closest("nav a")) $("#drawer").hidden = true;
   });
 
+  // Header: sürüşdürəndə incə xətt görünsün
+  addEventListener("scroll", () => $("#header").classList.toggle("is-scrolled", scrollY > 8), { passive: true });
+
+  // Şrift cütü (prototip aləti)
+  // Diqqət: <html data-font> də var — ona görə yalnız düymələr seçilir,
+  // əks halda səhifədəki hər klik hər şeyi yenidən qurur (slayder sıfırlanırdı)
+  $$("button[data-font]").forEach((b) => b.addEventListener("click", () => {
+    document.documentElement.dataset.font = b.dataset.font;
+    localStorage.setItem("yd-font", b.dataset.font);
+    $("#fontMenu").hidden = true;
+    renderFontPick();
+  }));
+
+  // Sürüşdürmə: parallaks
+  let ticking = false;
+  addEventListener("scroll", () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => { parallax(); ticking = false; });
+  }, { passive: true });
+
   // Kömək düyməsi
-  $("#fabBtn").addEventListener("click", () => {
+  $("#fabBtn")?.addEventListener("click", () => {
     const m = $("#fabMenu"); m.hidden = !m.hidden;
     $("#fabBtn").setAttribute("aria-expanded", !m.hidden);
   });
 
   // Əlaqə — mövzuya görə yönləndirmə
   $$(".route").forEach((b) => b.addEventListener("click", () => { state.topic = b.dataset.topic; renderContact(); }));
-  $("#contactTopic").addEventListener("change", (e) => { state.topic = e.target.value; renderContact(); });
-  $("#contactForm").addEventListener("submit", (e) => {
+  $("#contactTopic")?.addEventListener("change", (e) => { state.topic = e.target.value; renderContact(); });
+  $("#contactForm")?.addEventListener("submit", (e) => {
     e.preventDefault();
     if (!validate(e.target)) return;
     e.target.reset(); renderContact();
@@ -737,7 +956,7 @@ function bind() {
   // Escape — açıq olan hər şeyi bağla
   document.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
-    $("#drawer").hidden = true; $("#langMenu").hidden = true; $("#fabMenu").hidden = true;
+    $("#drawer").hidden = true; $("#langMenu").hidden = true; $("#fontMenu").hidden = true; $("#fabMenu").hidden = true;
     toggleSheet(false);
   });
 }
@@ -745,3 +964,4 @@ function bind() {
 /* ---------- 11. Başlanğıc ---------- */
 bind();
 renderAll();
+parallax();

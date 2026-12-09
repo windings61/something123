@@ -7,6 +7,21 @@
    ========================================================= */
 const I18N = {
   az: {
+    "nav.home": "Ana səhifə",
+    "nav.pros.sub": "Reytinqli, yoxlanılmış ustalar",
+    "nav.jobs.sub": "Peşənizə uyğun açıq sifarişlər",
+    "story.kicker": "Sahələr",
+    "story.title": "Hər sahənin öz dünyası var",
+    "story.sub": "Aşağı sürüşdürün — uyğun olanı seçin.",
+    "story.go.client": "Ustalara bax",
+    "story.go.pro": "İşlərə bax",
+    "list.all": "Bütün sahələr",
+    "font.label": "Şrift cütü:",
+    "hero.hello": "Xoş gəlmisiniz",
+    "hero.title": "Hər işin öz ustası var. <em>Gəlin, tanış edək.</em>",
+    "hero.lead": "Sizə kim lazımdır, yaxud hansı işi axtarırsınız — bir seçim edin, qalanını biz göstərək.",
+    "hero.ask": "Başlamaq üçün seçin:",
+    "hero.note": "Qeydiyyatsız baxa bilərsiniz. Pulsuzdur.",
     "skip": "Əsas məzmuna keç",
     "nav.browse": "Elanlar", "nav.categories": "Kateqoriyalar", "nav.how": "Necə işləyir?", "nav.contact": "Əlaqə", "nav.menu": "Menyu",
     "lang.label": "Dili dəyiş", "theme.toggle": "Gecə / gündüz rejimi", "common.close": "Bağla",
@@ -83,6 +98,9 @@ const I18N = {
     "how.pro.3.t": "Təklif verin və qazanın", "how.pro.3.d": "Qiymətinizi yazın, sifarişçi seçəndə sizə xəbər gəlsin.",
 
     "reviews.title": "İstifadəçilər nə deyir?", "reviews.sub": "Həm sifarişçilər, həm peşə sahibləri",
+    "d.done": "Tamamladığı işlər", "d.history": "Əvvəlki sifarişləri", "d.by": "Usta", "d.member": "{n}-ci ildən üzv",
+    "d.openjobs": "Açıq elanları", "d.orders.n": "{n} sifariş", "d.gave": "Verdiyi qiymət", "d.see": "Profilə bax",
+    "team.kicker": "Komanda", "team.title": "Layihənin arxasında kimlər var", "team.sub": "Kurs layihəsi kimi başladı, real ideyaya çevrildi.",
     "review.role.client": "Sifarişçi", "review.role.pro": "Peşə sahibi",
 
     "cta.title": "Bacarığınız var? Sifarişlər sizi gözləyir.", "cta.sub": "Profil yaradın, sahənizi seçin — uyğun işlər özü gəlsin.",
@@ -104,6 +122,21 @@ const I18N = {
   },
 
   en: {
+    "nav.home": "Home",
+    "nav.pros.sub": "Rated, verified professionals",
+    "nav.jobs.sub": "Open jobs that fit your trade",
+    "story.kicker": "Fields",
+    "story.title": "Every field has its own world",
+    "story.sub": "Scroll down — pick what fits.",
+    "story.go.client": "See professionals",
+    "story.go.pro": "See jobs",
+    "list.all": "All fields",
+    "font.label": "Font pair:",
+    "hero.hello": "Welcome",
+    "hero.title": "Every job has its person. <em>Let's introduce you.</em>",
+    "hero.lead": "Need someone, or looking for work? Make one choice — we'll show you the rest.",
+    "hero.ask": "To start, choose one:",
+    "hero.note": "Browse without signing up. It's free.",
     "skip": "Skip to content",
     "nav.browse": "Listings", "nav.categories": "Categories", "nav.how": "How it works", "nav.contact": "Contact", "nav.menu": "Menu",
     "lang.label": "Change language", "theme.toggle": "Dark / light mode", "common.close": "Close",
@@ -180,6 +213,9 @@ const I18N = {
     "how.pro.3.t": "Offer and earn", "how.pro.3.d": "Send your price and get notified when you're chosen.",
 
     "reviews.title": "What people say", "reviews.sub": "Clients and professionals alike",
+    "d.done": "Completed jobs", "d.history": "Past orders", "d.by": "Pro", "d.member": "Member since {n}",
+    "d.openjobs": "Open jobs", "d.orders.n": "{n} orders", "d.gave": "Rating given", "d.see": "View profile",
+    "team.kicker": "Team", "team.title": "The people behind YourDeal", "team.sub": "It started as a course project and grew into a real idea.",
     "review.role.client": "Client", "review.role.pro": "Professional",
 
     "cta.title": "Got a skill? Jobs are waiting.", "cta.sub": "Create a profile, choose your field — matching jobs come to you.",
@@ -201,6 +237,21 @@ const I18N = {
   },
 
   ru: {
+    "nav.home": "Главная",
+    "nav.pros.sub": "Проверенные мастера с рейтингом",
+    "nav.jobs.sub": "Открытые заказы по вашей профессии",
+    "story.kicker": "Сферы",
+    "story.title": "У каждой сферы свой мир",
+    "story.sub": "Прокрутите вниз — выберите подходящее.",
+    "story.go.client": "Смотреть мастеров",
+    "story.go.pro": "Смотреть заказы",
+    "list.all": "Все сферы",
+    "font.label": "Пара шрифтов:",
+    "hero.hello": "Добро пожаловать",
+    "hero.title": "У каждого дела есть свой мастер. <em>Давайте познакомим.</em>",
+    "hero.lead": "Нужен специалист или ищете работу? Сделайте один выбор — остальное покажем мы.",
+    "hero.ask": "Чтобы начать, выберите:",
+    "hero.note": "Можно смотреть без регистрации. Бесплатно.",
     "skip": "Перейти к содержимому",
     "nav.browse": "Объявления", "nav.categories": "Категории", "nav.how": "Как это работает", "nav.contact": "Контакты", "nav.menu": "Меню",
     "lang.label": "Сменить язык", "theme.toggle": "Тёмная / светлая тема", "common.close": "Закрыть",
@@ -277,6 +328,9 @@ const I18N = {
     "how.pro.3.t": "Откликайтесь и зарабатывайте", "how.pro.3.d": "Укажите цену — получите уведомление, когда вас выберут.",
 
     "reviews.title": "Что говорят пользователи", "reviews.sub": "И заказчики, и специалисты",
+    "d.done": "Выполненные работы", "d.history": "Прошлые заказы", "d.by": "Мастер", "d.member": "С нами с {n}",
+    "d.openjobs": "Открытые заказы", "d.orders.n": "{n} заказов", "d.gave": "Оценка", "d.see": "Открыть профиль",
+    "team.kicker": "Команда", "team.title": "Люди, которые стоят за YourDeal", "team.sub": "Начинали как учебный проект — выросли в настоящую идею.",
     "review.role.client": "Заказчик", "review.role.pro": "Специалист",
 
     "cta.title": "Есть навык? Заказы уже ждут.", "cta.sub": "Создайте профиль и выберите сферу — подходящие заказы придут сами.",
