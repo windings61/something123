@@ -126,8 +126,6 @@ ul { margin: 0; padding: 0; list-style: none; }
 .btn--soft:hover { background: var(--surface-2); }
 .btn--ghost { background: transparent; color: var(--text); }
 .btn--ghost:hover { background: var(--primary-soft); }
-.btn--whatsapp { background: #1f7a54; color: #fff; }
-.btn--whatsapp:hover { background: #196547; }
 .btn--lg { min-height: 54px; padding: 0 1.6rem; font-size: 1.02rem; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: .35rem;
@@ -773,3 +771,29 @@ h1, h2, h3, .brand { font-family: var(--font-display); letter-spacing: -0.01em; 
 #team .band__head { text-align: center; }
 #team .band__head { margin-inline: auto; display: flex; flex-direction: column; align-items: center; }
 #team .hello { font-size: 1.65rem; margin: 0; }
+
+/* =========================================================
+   v5 — iradlar 15–19
+   ========================================================= */
+/* İrad 15b: nöqtənin eni JS-dən canlı gəlir — CSS keçidi mane olmasın */
+.slider__dots button { transition: background-color .3s; }
+
+/* İrad 16: fonun şəffaflığı və zoom-u scroll-a bağlıdır (JS) */
+.story__bg { transition: none; transform-origin: 50% 40%; will-change: opacity, transform; }
+@media (prefers-reduced-motion: reduce) {
+  .story__bg { transition: opacity .9s ease; transform: none !important; }
+}
+
+/* İrad 18: WhatsApp — saytın soft düyməsi + rəngli loqo (ikon kontrastı ≥3:1) */
+:root { --wa: #128c7e; }                     /* surface üstündə 4.1:1 */
+[data-theme="dark"] { --wa: #25d366; }       /* mocha surface üstündə 5.9:1 */
+.btn--wa .wa-ico { width: 20px; height: 20px; flex: none; color: var(--wa); }
+
+/* İrad 19: iki tərəfli reytinq */
+.crate { display: inline-flex; align-items: center; gap: .25rem; }
+.crate .star { color: var(--star); }
+.order__note { display: block; font-size: .84rem; color: var(--text-muted); font-style: italic; quotes: "“" "”"; }
+.order__flag { align-self: flex-start; margin-top: .2rem; font-size: .75rem; }
+.whobox__rate { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .35rem; font-size: .88rem; }
+.review__who { font-weight: 700; color: var(--text); }
+.review .stars .ms:not(.ms--fill) { opacity: .35; }

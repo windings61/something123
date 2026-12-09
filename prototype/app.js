@@ -9,6 +9,8 @@ const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 const PHONE = "+994500000000";
 const WA = "https://wa.me/994500000000";
+// WhatsApp loqosu (Simple Icons, CC0) — rəngi CSS-dən (--wa), düymənin özü saytın soft stilindədir
+const WA_ICON = `<svg class="wa-ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
 
 /** Tərcümə: t("card.match", { n: 92 }) → "92% uyğun" */
 function t(key, vars = {}) {
@@ -129,12 +131,66 @@ function isPriceActive() {
 
 /* ---------- 4. Slayder komponenti ---------- */
 /**
+ * İrad 15a/17: sonsuz dövrə — slayder və rəy karuseli üçün ortaq.
+ * Kənarlara surət (clone) elementlər qoyulur; sürüşmə bitəndə surətin üstündəyiksə,
+ * səssizcə eyni görünən əsl elementə sıçrayırıq. Jest də, düymə də dövrə vurur.
+ * track: scroll-snap konteyneri; step(): bir addımın eni (px).
+ */
+function loopScroller(track, { step, cloneN = 1, onSettle } = {}) {
+  const items = [...track.children];
+  const n = items.length;
+  if (n < 2) return null;
+  const k = Math.min(cloneN, n);
+  const mk = (el) => {
+    const c = el.cloneNode(true);
+    c.classList.add("is-clone");
+    c.setAttribute("aria-hidden", "true");
+    $$("button, a, [tabindex]", c).forEach((b) => b.setAttribute("tabindex", "-1"));
+    return c;
+  };
+  track.prepend(...items.slice(-k).map(mk));   // [son k surət] [əsllər] [ilk k surət]
+  track.append(...items.slice(0, k).map(mk));
+
+  const wrap = (i) => ((i % n) + n) % n;
+  const pos = () => track.scrollLeft / (step() || 1) - k;   // əsl indeks (kəsr ola bilər)
+  let cur = 0;
+  const jumpTo = (i) => {                                     // animasiyasız, snap-sız
+    cur = i;
+    track.style.scrollSnapType = "none";
+    track.scrollLeft = (i + k) * step();
+    setTimeout(() => { track.style.scrollSnapType = ""; }, 30);   // rAF arxa fon tabında işləmir
+  };
+  const settle = () => {
+    const i = Math.round(pos());
+    if (i < 0 || i >= n) jumpTo(wrap(i)); else cur = i;
+    onSettle?.(cur);
+  };
+  let st;
+  const onScroll = () => { clearTimeout(st); st = setTimeout(settle, 140); };
+  const onEnd = () => { clearTimeout(st); settle(); };
+  track.addEventListener("scroll", onScroll, { passive: true });
+  track.addEventListener("scrollend", onEnd);
+  // Ölçü dəyişəndə (ekran döndü, pəncərə kiçildi) yerimizi itirməyək
+  const ro = new ResizeObserver(() => jumpTo(cur));
+  ro.observe(track);
+
+  return {
+    n, pos, jumpTo,
+    index: () => wrap(Math.round(pos())),
+    // to: əsl indeks; -1 və ya n ola bilər — surətə sürüşür, sonra settle əslinə qaytarır
+    go(to) { track.scrollTo({ left: (to + k) * step(), behavior: "smooth" }); },
+    by(d) { this.go(Math.round(pos()) + d); },
+    destroy() { ro.disconnect(); clearTimeout(st); track.removeEventListener("scroll", onScroll); track.removeEventListener("scrollend", onEnd); },
+  };
+}
+
+/**
  * createSlider(el, slides, { autoplay })
  * slides: [{ src, alt, caption }]  — caption istəyə bağlı HTML-dir
  */
 function createSlider(el, slides, opts = {}) {
   if (el._slider) el._slider.destroy();
-  let i = 0, timer = null, resume = null;
+  let timer = null, resume = null;
   const many = slides.length > 1;
   el.innerHTML = `
     <div class="slider__track">
@@ -151,30 +207,35 @@ function createSlider(el, slides, opts = {}) {
   `;
   const track = $(".slider__track", el);
   const dots = $$(".slider__dots button", el);
-  const mark = () => dots.forEach((d, k) => d.setAttribute("aria-current", k === i));
+  const loop = many ? loopScroller(track, { step: () => track.clientWidth }) : null;
+  if (loop) loop.jumpTo(0);
 
-  // Sürüşdürmə brauzerin özünə həvalə olunub (scroll-snap): touchpad, barmaq, klaviatura
-  function go(n, smooth = true) {
-    i = (n + slides.length) % slides.length;
-    track.scrollTo({ left: i * track.clientWidth, behavior: smooth ? "smooth" : "auto" });
-    mark();
+  // İrad 15b: nöqtənin eni sürüşmə ilə canlı dəyişir (8px → 22px), sıçrayış yoxdur
+  function paintDots() {
+    if (!loop) return;
+    const p = loop.pos(), n = slides.length;
+    const at = ((Math.round(p) % n) + n) % n;
+    dots.forEach((d, k) => {
+      let dist = Math.abs((((p - k) % n) + n) % n);
+      dist = Math.min(dist, n - dist);                       // dövrəvi məsafə
+      const w = Math.max(0, 1 - dist);
+      d.style.width = (8 + 14 * w).toFixed(1) + "px";
+      d.style.opacity = (0.55 + 0.45 * w).toFixed(2);
+      d.setAttribute("aria-current", k === at);
+    });
   }
+  let raf = 0;
+  track.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; paintDots(); }); }, { passive: true });
+
+  const go = (n) => loop?.go(n);
   const stop = () => { clearInterval(timer); clearTimeout(resume); };
-  const start = () => { stop(); if (opts.autoplay && many) timer = setInterval(() => go(i + 1), opts.autoplay); };
+  const start = () => { stop(); if (opts.autoplay && many) timer = setInterval(() => loop.by(1), opts.autoplay); };
   // İstifadəçi toxunanda avtomatik dönmə dayanır, 10 saniyə sakitlikdən sonra davam edir
   const pause = () => { stop(); if (opts.autoplay) resume = setTimeout(start, 10000); };
-  const userGo = (n) => { pause(); go(n); };
 
-  $(".slider__nav--next", el)?.addEventListener("click", () => userGo(i + 1));
-  $(".slider__nav--prev", el)?.addEventListener("click", () => userGo(i - 1));
-  dots.forEach((d, k) => d.addEventListener("click", () => userGo(k)));
-
-  // Hansı şəkil görünürsə, nöqtə ona keçir
-  let st;
-  track.addEventListener("scroll", () => {
-    clearTimeout(st);
-    st = setTimeout(() => { i = Math.round(track.scrollLeft / track.clientWidth); mark(); }, 80);
-  }, { passive: true });
+  $(".slider__nav--next", el)?.addEventListener("click", () => { pause(); loop.by(1); });
+  $(".slider__nav--prev", el)?.addEventListener("click", () => { pause(); loop.by(-1); });
+  dots.forEach((d, k) => d.addEventListener("click", () => { pause(); go(k); }));
   ["wheel", "touchstart"].forEach((ev) => track.addEventListener(ev, pause, { passive: true }));
 
   // Siçanla çəkmə (touchpad və barmaq onsuz da native işləyir)
@@ -184,24 +245,33 @@ function createSlider(el, slides, opts = {}) {
     x0 = e.clientX; s0 = track.scrollLeft; moved = 0; pause();
     el.classList.add("is-dragging");
   });
-  addEventListener("pointermove", (e) => {
+  const onMove = (e) => {
     if (x0 === null) return;
     moved = e.clientX - x0;
     track.scrollLeft = s0 - moved;
-  });
-  addEventListener("pointerup", () => {
+  };
+  const onUp = () => {
     if (x0 === null) return;
     x0 = null; el.classList.remove("is-dragging");
     const w = track.clientWidth || 1;
-    const base = Math.round(s0 / w);
+    const base = Math.round(s0 / w) - 1;                     // -1: əvvəldəki surət
     go(Math.abs(moved) > w * 0.15 ? base + (moved < 0 ? 1 : -1) : base);
-  });
+  };
+  addEventListener("pointermove", onMove);
+  addEventListener("pointerup", onUp);
 
   el.tabIndex = 0;
-  el.onkeydown = (e) => { if (e.key === "ArrowRight") userGo(i + 1); if (e.key === "ArrowLeft") userGo(i - 1); };
+  el.onkeydown = (e) => {
+    if (!loop) return;
+    if (e.key === "ArrowRight") { pause(); loop.by(1); }
+    if (e.key === "ArrowLeft") { pause(); loop.by(-1); }
+  };
 
-  mark(); start();
-  el._slider = { destroy: stop, go: userGo };
+  paintDots(); start();
+  el._slider = {
+    destroy() { stop(); loop?.destroy(); removeEventListener("pointermove", onMove); removeEventListener("pointerup", onUp); },
+    go: (n) => { pause(); go(n); },
+  };
   return el._slider;
 }
 
@@ -293,11 +363,23 @@ const monthYear = (d) => {
   return `${MONTHS[state.lang][m - 1]} ${y}`;
 };
 const starsTxt = (n) => "★".repeat(n) + "☆".repeat(5 - n);
+const shortName = (name) => { const [a, b] = name.split(" "); return b ? `${a} ${b[0]}.` : a; };
+const personById = (id) => (id?.[0] === "c" ? clientById(id) : proById(id));
+
+/** Sifarişçi reytinqi: ★ 4.8 (3) + aşağıdırsa ⚠ nişan (rəngdən əlavə ikon da var) */
+function clientRating(cl, withLabel = false) {
+  const r = cl.reviews ? `<span class="crate"><span class="ms ms--fill star">star</span><b>${cl.rating.toFixed(1)}</b> (${cl.reviews})${withLabel ? ` <span class="muted">${t("c.short")}</span>` : ""}</span>` : `<span class="muted">${t("c.none")}</span>`;
+  return r;
+}
+const clientWarn = (cl) => (cl.warn ? `<span class="pill pill--warn"><span class="ms">warning</span>${t(cl.late ? "warn.late" : "warn.low")}</span>` : "");
 
 /** Bir sifariş sətri. who = "client" (usta profilində) və ya "pro" (sifarişçi profilində) */
 function orderRow(o, who, k) {
   const other = who === "client" ? clientById(o.client) : proById(o.pro);
   const label = who === "client" ? t("d.client") : t("d.by");
+  // usta profilində sifarişçinin ustaya verdiyi, sifarişçi profilində ustanın sifarişçiyə verdiyi rəy
+  const stars = who === "client" ? o.stars : o.cs;
+  const note = who === "client" ? o.note : o.cnote;
   return `
     <li class="order">
       <button class="order__img" type="button" ${who === "client" ? `data-slide="${k}"` : `data-detail="${o.pro}"`} aria-label="${esc(L(o.title))}">
@@ -305,9 +387,11 @@ function orderRow(o, who, k) {
       <div class="order__body">
         <b>${esc(L(o.title))}</b>
         <span class="muted">${label}: <button class="linkbtn" type="button" data-detail="${other.id}">${esc(other.name)}</button></span>
+        ${note ? `<q class="order__note">${esc(L(note))}</q>` : ""}
+        ${who === "pro" && o.late ? `<span class="pill pill--warn order__flag"><span class="ms">warning</span>${t("warn.late")}</span>` : ""}
       </div>
       <div class="order__meta">
-        <span class="order__stars" aria-label="${o.stars}/5">${starsTxt(o.stars)}</span>
+        <span class="order__stars" aria-label="${stars}/5">${starsTxt(stars)}</span>
         <small>${money(o.price)} AZN · ${monthYear(o.date)}</small>
       </div>
     </li>`;
@@ -341,6 +425,7 @@ function proCard(p) {
 
 function jobCard(j) {
   const c = catById(j.cat);
+  const cl = clientById(j.client);
   return `
   <article class="card" data-detail="${j.id}">
     <div class="card__body">
@@ -355,8 +440,9 @@ function jobCard(j) {
         <span><span class="ms">location_on</span>${regionName(j.region)}</span>
         <span><span class="ms">event</span>${j.days <= 1 ? t("deadline.today") : t("deadline", { n: j.days })}</span>
         <span><span class="ms">forum</span>${t("card.offers", { n: j.offers })}</span>
+        ${clientRating(cl, true)}
       </div>
-      <div class="card__tags"><span class="pill pill--brand">${t("card.match", { n: j.match })}</span></div>
+      <div class="card__tags"><span class="pill pill--brand">${t("card.match", { n: j.match })}</span>${clientWarn(cl)}</div>
       <div class="card__foot">
         <span class="price">${money(j.budget)} AZN</span>
         <button class="btn btn--primary" type="button" data-detail="${j.id}">${t("card.offer")}</button>
@@ -408,18 +494,28 @@ function renderSteps() {
     </div>`).join("");
 }
 
+let revLoop = null;
 function renderReviews() {
-  $("#reviews").innerHTML = REVIEWS.map((r) => {
+  const box = $("#reviews");
+  box.innerHTML = REVIEWS.map((r) => {
+    const person = personById(r.who);
+    const role = r.who[0] === "c" ? "client" : "pro";
     const o = r.order && ORDERS.find((x) => x.id === r.order);
     const pro = o && proById(o.pro);
+    const stars = o ? o.stars : r.stars;
     return `
     <figure class="review" style="margin:0">
-      <div class="stars">${'<span class="ms ms--fill">star</span>'.repeat(r.stars)}</div>
+      <div class="stars" role="img" aria-label="${stars}/5">${'<span class="ms ms--fill">star</span>'.repeat(stars)}${'<span class="ms">star</span>'.repeat(5 - stars)}</div>
       <blockquote>“${esc(L(r.text))}”</blockquote>
       ${pro ? `<button class="review__job" type="button" data-detail="${pro.id}"><span class="ms">${catById(pro.cat).icon}</span>${esc(L(o.title))} · <b>${esc(pro.name)}</b></button>` : ""}
-      <footer><span class="avatar">${initials(r.name)}</span><span><b>${esc(r.name)}</b><br><span class="muted">${t("review.role." + r.role)} · ${regionName(r.city)}</span></span></footer>
+      <footer><span class="avatar">${initials(person.name)}</span><span><button class="linkbtn review__who" type="button" data-detail="${person.id}">${esc(shortName(person.name))}</button><br><span class="muted">${t("review.role." + role)} · ${regionName(person.region)}</span></span></footer>
     </figure>`;
   }).join("");
+  // İrad 17: jestlə də dövrə vurur — slayderlə eyni köməkçi
+  revLoop?.destroy();
+  const gap = () => parseFloat(getComputedStyle(box).columnGap) || 16;
+  revLoop = loopScroller(box, { step: () => ($(".review", box)?.getBoundingClientRect().width || 1) + gap(), cloneN: 3 });
+  revLoop?.jumpTo(0);
 }
 
 function renderTeam() {
@@ -490,6 +586,7 @@ function renderStory() {
       </div>
     </div>`).join("") + '<div class="story__end"></div>';
   watchStory();
+  storyScrub();
 }
 
 let storyIndex = 0, storyObserver = null;
@@ -507,13 +604,43 @@ function watchStory() {
   $$(".story__step").forEach((s) => storyObserver.observe(s));
 }
 
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+/**
+ * İrad 16: fonlar arasında keçid sürüşdürmə mövqeyinə bağlıdır (opacity scrub),
+ * hər fon da öz kartı boyunca yavaşca yaxınlaşır (1.0 → 1.08).
+ * Reduced-motion: bu söndürülür, köhnə sinif-əsaslı (is-on) dəyişmə qalır.
+ */
+function storyScrub() {
+  const bgs = $$(".story__bg");
+  if (!bgs.length) return;
+  if (reduceMotion.matches) { bgs.forEach((b) => b.removeAttribute("style")); return; }
+  const steps = $$(".story__step");
+  const mid = innerHeight / 2;
+  const c = steps.map((el) => { const r = el.getBoundingClientRect(); return r.top + r.height / 2; });
+  // f: kəsr indeks — 0..n-1 arası, ekranın ortasındakı karta görə
+  let f = 0;
+  if (mid <= c[0]) f = 0;
+  else if (mid >= c[c.length - 1]) f = c.length - 1;
+  else for (let k = 0; k < c.length - 1; k++) {
+    if (mid >= c[k] && mid < c[k + 1]) { f = k + (mid - c[k]) / (c[k + 1] - c[k]); break; }
+  }
+  bgs.forEach((b, k) => {
+    const d = f - k;                                        // -1..0: gəlir, 0..1: gedir
+    const op = Math.max(0, Math.min(1, 1 - Math.abs(d) * 1.6 + 0.3));
+    const zoom = 1 + 0.08 * Math.max(0, Math.min(1, (d + 1) / 2));
+    b.style.opacity = op.toFixed(3);
+    b.style.transform = `scale(${zoom.toFixed(4)})`;
+  });
+}
+
 /** Yumşaq parallaks: fon şəkilləri məzmundan yavaş hərəkət edir */
 function parallax() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (reduceMotion.matches) return;
   const story = $("#categories.story");
   if (story) {
     const r = story.getBoundingClientRect();
-    if (r.top < innerHeight && r.bottom > 0) $("#storyBgs").style.transform = `translateY(${(-r.top * 0.06).toFixed(1)}px)`;
+    if (r.top < innerHeight && r.bottom > 0) { $("#storyBgs").style.transform = `translateY(${(-r.top * 0.06).toFixed(1)}px)`; storyScrub(); }
   }
   const bg = $("#lbannerBg");
   if (bg) bg.style.transform = `translateY(${(scrollY * 0.3).toFixed(1)}px)`;
@@ -578,7 +705,7 @@ function openDetail(id) {
       </div>
       <div class="dlg__actions">
         <a class="btn btn--primary btn--lg" href="tel:${PHONE}"><span class="ms">call</span>${t("d.call")}</a>
-        <a class="btn btn--whatsapp" href="${WA}?text=${waText}" target="_blank" rel="noopener"><span class="ms">chat</span>${t("d.wa")}</a>
+        <a class="btn btn--soft btn--wa" href="${WA}?text=${waText}" target="_blank" rel="noopener">${WA_ICON}${t("d.wa")}</a>
         <button class="btn btn--soft" type="button" data-toast="toast.msg"><span class="ms">mail</span>${t("d.msg")}</button>
       </div>
       <section class="orders"><h3>${t("d.done")} <span class="muted">· ${done.length}</span></h3>
@@ -601,7 +728,8 @@ function openDetail(id) {
         <span class="avatar">${initials(who.name)}</span>
         <div><span class="muted">${t("d.client")}</span><br><button class="linkbtn" type="button" data-detail="${who.id}"><b>${esc(who.name)}</b></button>
           ${who.verified ? '<span class="ms ms--fill verified" style="font-size:18px">verified</span>' : ""}
-          <br><small class="muted">${t(j.verified ? "d.client.ok" : "d.client.no")} · ${t("d.member", { n: who.since })}</small></div>
+          <br><small class="muted">${t(j.verified ? "d.client.ok" : "d.client.no")} · ${t("d.member", { n: who.since })}</small>
+          <div class="whobox__rate">${clientRating(who)} ${clientWarn(who)}</div></div>
       </div>
       ${past.length ? `<section class="orders"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3><ul>${past.map((o) => orderRow(o, "pro")).join("")}</ul></section>` : ""}
       <div class="matchbar"><span>${t("d.match", { n: j.match })}</span><span class="matchbar__track"><span class="matchbar__fill" style="display:block;width:${j.match}%"></span></span></div>
@@ -644,6 +772,8 @@ function openClient(cl) {
       <div><h2 id="detailTitle">${esc(cl.name)} ${cl.verified ? '<span class="ms ms--fill verified">verified</span>' : ""}</h2>
       <p class="muted">${t("d.client")} · ${regionName(cl.region)} · ${t("d.member", { n: cl.since })}</p></div>
     </div>
+    <div class="dlg__facts">${fact(t("c.rating"), cl.reviews ? `★ ${cl.rating.toFixed(1)} · ${t("card.reviews", { n: cl.reviews })}` : t("c.none"))}</div>
+    ${clientWarn(cl) ? `<div>${clientWarn(cl)}</div>` : ""}
     <section class="orders"><h3>${t("d.history")} <span class="muted">· ${past.length}</span></h3>
       <ul>${past.map((o) => orderRow(o, "pro")).join("")}</ul></section>
     ${open.length ? `<section class="orders"><h3>${t("d.openjobs")}</h3><ul>${open.map((j) => `
@@ -885,17 +1015,8 @@ function bind() {
   }));
 
   // Rəylər karuseli
-  const revStep = (dir) => {
-    const r = $("#reviews"), card = $(".review", r);
-    if (!card) return;
-    const w = card.getBoundingClientRect().width + parseFloat(getComputedStyle(r).columnGap || 16);
-    const end = r.scrollLeft + r.clientWidth >= r.scrollWidth - 4;
-    if (dir > 0 && end) r.scrollTo({ left: 0, behavior: "smooth" });
-    else if (dir < 0 && r.scrollLeft <= 4) r.scrollTo({ left: r.scrollWidth, behavior: "smooth" });
-    else r.scrollBy({ left: dir * w, behavior: "smooth" });
-  };
-  $("#revPrev")?.addEventListener("click", () => revStep(-1));
-  $("#revNext")?.addEventListener("click", () => revStep(1));
+  $("#revPrev")?.addEventListener("click", () => revLoop?.by(-1));
+  $("#revNext")?.addEventListener("click", () => revLoop?.by(1));
 
   // Şrift menyusu
   $("#fontBtn")?.addEventListener("click", () => {

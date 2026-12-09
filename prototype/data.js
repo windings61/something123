@@ -57,51 +57,51 @@ const REGIONS = [
 
 /* Peşə sahibləri — sifarişçinin gördüyü siyahı */
 const PROS = [
-  { id: "p1", name: "Rəşad Məmmədov", cat: "repair", region: "yasamal", rating: 4.9, reviews: 128, jobs: 214, price: 25, unit: "hour",
+  { id: "p1", name: "Rəşad Məmmədov", cat: "repair", region: "yasamal", price: 25, unit: "hour",
     verified: true, today: true, match: 96, since: 2014, isNew: false,
     title: { az: "Mənzil təmiri ustası", en: "Apartment renovation", ru: "Мастер по ремонту квартир" },
     bio: { az: "Açar təhvil təmir, kafel, suvaq və boya işləri. Hər iş üçün 1 il zəmanət.", en: "Turnkey renovation, tiling, plastering and painting. 1-year warranty on every job.", ru: "Ремонт под ключ, плитка, штукатурка и покраска. Гарантия 1 год на каждую работу." } },
-  { id: "p2", name: "Aysel Həsənova", cat: "interior", region: "nasimi", rating: 5.0, reviews: 64, jobs: 71, price: 15, unit: "sqm",
+  { id: "p2", name: "Aysel Həsənova", cat: "interior", region: "nasimi", price: 15, unit: "sqm",
     verified: true, today: false, match: 93, since: 2017, isNew: false,
     title: { az: "İnteryer dizayneri", en: "Interior designer", ru: "Дизайнер интерьера" },
     bio: { az: "Skandinav və minimal üslubda layihələr. 3D vizual + smeta bir paketdə.", en: "Scandinavian and minimal style projects. 3D visuals + estimate in one package.", ru: "Проекты в скандинавском и минималистичном стиле. 3D-визуализация и смета в одном пакете." } },
-  { id: "p3", name: "Elvin Quliyev", cat: "electric", region: "narimanov", rating: 4.8, reviews: 92, jobs: 160, price: 20, unit: "hour",
+  { id: "p3", name: "Elvin Quliyev", cat: "electric", region: "narimanov", price: 20, unit: "hour",
     verified: true, today: true, match: 91, since: 2012, isNew: false,
     title: { az: "Elektrik ustası", en: "Electrician", ru: "Электрик" },
     bio: { az: "Ev və ofis elektrik xətləri, işıqlandırma, avtomat şit quraşdırılması.", en: "Home and office wiring, lighting, breaker panel installation.", ru: "Проводка в квартирах и офисах, освещение, монтаж щитков." } },
-  { id: "p4", name: "Təmiz Ev MMC", cat: "cleaning", region: "khatai", rating: 4.7, reviews: 311, jobs: 980, price: 60, unit: "job",
+  { id: "p4", name: "Təmiz Ev MMC", cat: "cleaning", region: "khatai", price: 60, unit: "job",
     verified: true, today: true, match: 88, since: 2016, isNew: false,
     title: { az: "Ev və ofis təmizliyi", en: "Home & office cleaning", ru: "Уборка домов и офисов" },
     bio: { az: "Təmir sonrası, ümumi və həftəlik təmizlik. Öz avadanlığımızla gəlirik.", en: "Post-renovation, deep and weekly cleaning. We bring our own equipment.", ru: "Уборка после ремонта, генеральная и еженедельная. Приезжаем со своим оборудованием." } },
-  { id: "p5", name: "Orxan Babayev", cat: "plumbing", region: "sumgait", rating: 4.6, reviews: 45, jobs: 88, price: 18, unit: "hour",
+  { id: "p5", name: "Orxan Babayev", cat: "plumbing", region: "sumgait", price: 18, unit: "hour",
     verified: false, today: true, match: 84, since: 2019, isNew: false,
     title: { az: "Santexnik", en: "Plumber", ru: "Сантехник" },
     bio: { az: "Kran, unitaz, kombi və su boruları. Təcili çağırışa 1 saata çatıram.", en: "Taps, toilets, boilers and pipes. I arrive within 1 hour for urgent calls.", ru: "Краны, унитазы, котлы и трубы. На срочный вызов приезжаю за 1 час." } },
-  { id: "p6", name: "Nigar Əliyeva", cat: "events", region: "nasimi", rating: 4.9, reviews: 156, jobs: 240, price: 250, unit: "job",
+  { id: "p6", name: "Nigar Əliyeva", cat: "events", region: "nasimi", price: 250, unit: "job",
     verified: true, today: false, match: 90, since: 2015, isNew: false,
     title: { az: "Toy və tədbir fotoqrafı", en: "Wedding & event photographer", ru: "Свадебный фотограф" },
     bio: { az: "Toy, nişan və korporativ tədbirlər. Şəkillər 7 gün ərzində təhvil.", en: "Weddings, engagements and corporate events. Photos delivered within 7 days.", ru: "Свадьбы, помолвки, корпоративы. Готовые фото через 7 дней." } },
-  { id: "p7", name: "Günay İsmayılova", cat: "tutoring", region: "online", rating: 5.0, reviews: 83, jobs: 120, price: 20, unit: "lesson",
+  { id: "p7", name: "Günay İsmayılova", cat: "tutoring", region: "online", price: 20, unit: "lesson",
     verified: true, today: true, match: 95, since: 2018, isNew: false,
     title: { az: "İngilis dili müəllimi (IELTS)", en: "English teacher (IELTS)", ru: "Преподаватель английского (IELTS)" },
     bio: { az: "IELTS 8.0. Fərdi və qrup dərsləri, onlayn və ya əyani.", en: "IELTS 8.0. Private and group lessons, online or in person.", ru: "IELTS 8.0. Индивидуальные и групповые занятия, онлайн или очно." } },
-  { id: "p8", name: "Murad Səfərov", cat: "it", region: "online", rating: 4.8, reviews: 37, jobs: 52, price: 300, unit: "job",
+  { id: "p8", name: "Murad Səfərov", cat: "it", region: "online", price: 300, unit: "job",
     verified: true, today: false, match: 89, since: 2020, isNew: true,
     title: { az: "Veb sayt hazırlayan", en: "Website developer", ru: "Веб-разработчик" },
     bio: { az: "Kiçik biznes üçün sürətli, mobil uyğun saytlar. Domen və hostinq daxil.", en: "Fast, mobile-friendly websites for small businesses. Domain and hosting included.", ru: "Быстрые адаптивные сайты для малого бизнеса. Домен и хостинг включены." } },
-  { id: "p9", name: "Leyla Cəfərova", cat: "cleaning", region: "yasamal", rating: 4.9, reviews: 58, jobs: 130, price: 8, unit: "hour",
+  { id: "p9", name: "Leyla Cəfərova", cat: "cleaning", region: "yasamal", price: 8, unit: "hour",
     verified: true, today: true, match: 86, since: 2021, isNew: true,
     title: { az: "Xadimə (həftəlik)", en: "Housekeeper (weekly)", ru: "Домработница (еженедельно)" },
     bio: { az: "Səliqəli, vaxtında. Ütü və pəncərə təmizliyi də edirəm.", en: "Tidy and punctual. Ironing and window cleaning too.", ru: "Аккуратно и вовремя. Также глажка и мытьё окон." } },
-  { id: "p10", name: "Fərid Nəbiyev", cat: "repair", region: "ganja", rating: 4.5, reviews: 21, jobs: 40, price: 15, unit: "hour",
+  { id: "p10", name: "Fərid Nəbiyev", cat: "repair", region: "ganja", price: 15, unit: "hour",
     verified: false, today: false, match: 78, since: 2020, isNew: true,
     title: { az: "Qaynaq və metal işləri", en: "Welding & metalwork", ru: "Сварка и металлоконструкции" },
     bio: { az: "Darvaza, məhəccər, metal konstruksiyalar sifarişlə.", en: "Gates, railings and custom metal structures.", ru: "Ворота, перила и металлоконструкции на заказ." } },
-  { id: "p11", name: "Səbinə Rzayeva", cat: "it", region: "nasimi", rating: 4.7, reviews: 49, jobs: 77, price: 120, unit: "job",
+  { id: "p11", name: "Səbinə Rzayeva", cat: "it", region: "nasimi", price: 120, unit: "job",
     verified: true, today: true, match: 87, since: 2019, isNew: false,
     title: { az: "Loqo və brend dizayneri", en: "Logo & brand designer", ru: "Дизайнер логотипов и бренда" },
     bio: { az: "Loqo, vizit kart, sosial media dizaynı. 3 variant + 2 düzəliş.", en: "Logos, business cards, social media design. 3 concepts + 2 revisions.", ru: "Логотипы, визитки, дизайн для соцсетей. 3 варианта + 2 правки." } },
-  { id: "p12", name: "Tural Hüseynov", cat: "tutoring", region: "narimanov", rating: 4.8, reviews: 66, jobs: 95, price: 15, unit: "lesson",
+  { id: "p12", name: "Tural Hüseynov", cat: "tutoring", region: "narimanov", price: 15, unit: "lesson",
     verified: true, today: false, match: 82, since: 2016, isNew: false,
     title: { az: "Riyaziyyat repetitoru (buraxılış)", en: "Math tutor (school exams)", ru: "Репетитор по математике" },
     bio: { az: "9 və 11-ci siniflər üçün imtahana hazırlıq. Orta nəticə 600+.", en: "Exam prep for 9th and 11th grade. Average score 600+.", ru: "Подготовка к экзаменам 9 и 11 классов. Средний балл 600+." } },
@@ -151,25 +151,26 @@ const JOBS = [
     desc: { az: "Minimal, yaşıl tonlarda. 3 gün ərzində.", en: "Minimal, in green tones. Within 3 days.", ru: "Минималистичный, в зелёных тонах. За 3 дня." } },
 ];
 
-/* Rəylər: sifarişçi rəyləri real sifarişə (order) bağlıdır */
+/* Rəylər: who = real sifarişçi (c*) və ya usta (p*) id-si — ad, ərazi oradan gəlir.
+   Sifarişçi rəyinin ulduzu bağlı sifarişdən (ORDERS.stars) oxunur. */
 const REVIEWS = [
-  { name: "Kənan M.", city: "yasamal", role: "client", stars: 5, order: "o1",
+  { who: "c1", order: "o1",
     text: { az: "Mənzilin təmirini Rəşad usta etdi. Vaxtında bitirdi, smetadan bir manat da çıxmadı.", en: "Rashad renovated our flat. Finished on time and didn't go a manat over the estimate.", ru: "Ремонт квартиры делал Рашад. Закончил вовремя и не вышел за смету ни на манат." } },
-  { name: "Aysel H.", city: "nasimi", role: "pro", stars: 5,
+  { who: "p2", stars: 5,
     text: { az: "Əvvəl Instagram-da müştəri gözləyirdim. İndi yalnız öz sahəmə uyğun elanlar gəlir, vaxtım boşa getmir.", en: "I used to wait for clients on Instagram. Now I only see jobs in my field — no wasted time.", ru: "Раньше ждала клиентов в Instagram. Теперь вижу только заказы по своей специальности." } },
-  { name: "Ülviyyə H.", city: "nasimi", role: "client", stars: 5, order: "o12",
+  { who: "c2", order: "o12",
     text: { az: "Santexnik axtarırdım, 20 dəqiqəyə 3 təklif gəldi. Orxan ustanı seçdim — peşman olmadım.", en: "I needed a plumber and got 3 offers in 20 minutes. I chose Orkhan — no regrets.", ru: "Искала сантехника — за 20 минут пришло 3 предложения. Выбрала Орхана — не пожалела." } },
-  { name: "Lalə S.", city: "narimanov", role: "client", stars: 5, order: "o17",
+  { who: "c6", order: "o17",
     text: { az: "Anam da rahat istifadə edir: iki düymə, böyük yazılar. Qızım üçün müəllimi elə buradan tapdıq.", en: "Even my mum uses it easily: two buttons, big text. We found my daughter's tutor right here.", ru: "Даже мама пользуется легко: две кнопки, крупный текст. Репетитора для дочки нашли здесь же." } },
-  { name: "Elvin Q.", city: "narimanov", role: "pro", stars: 5,
+  { who: "p3", stars: 5,
     text: { az: "Hər tamamladığım iş profilimdə görünür. Yeni müştəri əvvəlki işlərimə baxıb zəng edir.", en: "Every job I finish shows on my profile. New clients look at past work and just call.", ru: "Каждая выполненная работа видна в профиле. Новые клиенты смотрят и сразу звонят." } },
-  { name: "Tofiq R.", city: "sumgait", role: "client", stars: 5, order: "o7",
+  { who: "c7", order: "o7",
     text: { az: "Elektrik şitini bir günə dəyişdilər. Ustanın əvvəlki işlərini görmək çox inam verdi.", en: "They replaced our electrical panel in a day. Seeing the pro's past jobs gave real confidence.", ru: "Электрощит заменили за день. Видеть прошлые работы мастера — это доверие." } },
-  { name: "Nigar Ə.", city: "nasimi", role: "pro", stars: 5,
+  { who: "p6", stars: 5,
     text: { az: "Toy mövsümündə təqvimim bir həftəyə doldu. Komissiya yoxdur — hamısı mənimdir.", en: "My wedding-season calendar filled in a week. No commission — it's all mine.", ru: "Свадебный сезон расписан за неделю. Комиссии нет — всё моё." } },
-  { name: "Samir K.", city: "ganja", role: "client", stars: 4, order: "o23",
+  { who: "c9", order: "o23",
     text: { az: "Gəncədə qaynaqçı tapmaq çətin idi. Fərid usta darvazanı sözə uyğun düzəltdi.", en: "Finding a welder in Ganja was hard. Farid made our gate exactly as promised.", ru: "Найти сварщика в Гяндже было непросто. Фарид сделал ворота как обещал." } },
-  { name: "Gülnar P.", city: "online", role: "client", stars: 5, order: "o25",
+  { who: "c10", order: "o25",
     text: { az: "Kiçik biznesim üçün loqo sifariş etdim. Səbinə xanım 3 variant təklif etdi, seçmək asan oldu.", en: "I ordered a logo for my small business. Sabina offered 3 options — easy to choose.", ru: "Заказала логотип для бизнеса. Сабина предложила 3 варианта — выбрать было легко." } },
 ];
 
@@ -214,13 +215,47 @@ const ORDERS = [
   { id: "o20", pro: "p8",  client: "c10", date: "2026-06", price: 300,  stars: 4, photo: "1551650975-87deedd944c3",   title: T("Mobil menyu tətbiqi", "Mobile menu app", "Мобильное приложение-меню") },
   { id: "o21", pro: "p9",  client: "c7",  date: "2026-10", price: 40,   stars: 5, photo: "1584820927498-cfe5211fd8bf", title: T("Mənzilin həftəlik təmizliyi", "Weekly flat cleaning", "Еженедельная уборка квартиры") },
   { id: "o22", pro: "p9",  client: "c3",  date: "2026-08", price: 60,   stars: 5, photo: "1528740561666-dc2479dc08ab", title: T("Pəncərə və şüşə təmizliyi", "Window and glass cleaning", "Мытьё окон и стёкол") },
-  { id: "o23", pro: "p10", client: "c9",  date: "2026-08", price: 600,  stars: 5, photo: "1504328345606-18bbc8c9d7d1", title: T("Darvazanın qaynaqla hazırlanması", "Welded gate", "Сварные ворота") },
+  { id: "o23", pro: "p10", client: "c9",  date: "2026-08", price: 600,  stars: 4, photo: "1504328345606-18bbc8c9d7d1", title: T("Darvazanın qaynaqla hazırlanması", "Welded gate", "Сварные ворота") },
   { id: "o24", pro: "p10", client: "c1",  date: "2026-05", price: 350,  stars: 4, photo: "1572981779307-38b8cabb2407", title: T("Balkon məhəccəri", "Balcony railing", "Перила для балкона") },
   { id: "o25", pro: "p11", client: "c10", date: "2026-09", price: 150,  stars: 5, photo: "1531403009284-440f080d1e12", title: T("Loqo və brend dizaynı", "Logo and brand design", "Логотип и фирменный стиль") },
   { id: "o26", pro: "p11", client: "c8",  date: "2026-07", price: 120,  stars: 5, photo: "1559028012-481c04fa702d",   title: T("Onlayn mağaza üçün UI", "Online shop UI", "UI интернет-магазина") },
   { id: "o27", pro: "p12", client: "c5",  date: "2026-10", price: 120,  stars: 5, photo: "1509062522246-3755977927d7", title: T("Riyaziyyat, buraxılış imtahanı", "Maths, final exam prep", "Математика, выпускной экзамен") },
   { id: "o28", pro: "p12", client: "c7",  date: "2026-06", price: 90,   stars: 4, photo: "1497633762265-9d179a990aa6", title: T("Fizika, 6 dərs", "Physics, 6 lessons", "Физика, 6 занятий") },
 ];
+
+/* İrad 19: iki tərəfli rəy.
+   stars / note  = sifarişçi → usta
+   cs / cnote    = usta → sifarişçi (default 5★)
+   late          = usta ödəniş gecikməsindən şikayət edib */
+const FEEDBACK = {
+  o1:  { note: T("Vaxtında bitirdi, smetadan bir manat da çıxmadı.", "Finished on time, not a manat over the estimate.", "Закончил вовремя, ни манат сверх сметы."),
+         cnote: T("Materialları vaxtında aldı, ödəniş elə gün.", "Bought materials on time, paid the same day.", "Вовремя купил материалы, оплатил в тот же день.") },
+  o2:  { cs: 3, late: true, cnote: T("Ödənişi hissə-hissə və gecikmə ilə etdi.", "Paid in parts and late.", "Оплатил частями и с задержкой.") },
+  o3:  { stars: 3, note: T("Gec gəldi, işdən sonra zibili təmizləmədi.", "Came late and didn't clear the rubbish afterwards.", "Опоздал, после работы не убрал мусор.") },
+  o7:  { cnote: T("Hər şeyi əvvəlcədən hazırlamışdı, rahat sifarişçi.", "Had everything ready in advance — easy client.", "Всё подготовил заранее — удобный заказчик.") },
+  o9:  { note: T("İşi yaxşı gördü, amma 1 saat gecikdi.", "Good work, but an hour late.", "Сделал хорошо, но опоздал на час.") },
+  o11: { stars: 3, note: T("Künclər və pəncərə altları təmizlənməmişdi.", "Corners and window sills were left dirty.", "Углы и подоконники остались грязными.") },
+  o12: { note: T("20 dəqiqəyə gəldi, səliqəli işlədi.", "Arrived in 20 minutes, tidy work.", "Приехал за 20 минут, работал аккуратно.") },
+  o13: { cs: 2, late: true, cnote: T("Pulu 2 həftə gecikdirdi, zənglərə cavab vermədi.", "Paid 2 weeks late and ignored calls.", "Задержал оплату на 2 недели, не отвечал на звонки.") },
+  o20: { cs: 4, cnote: T("Tapşırığı bir neçə dəfə dəyişdi, amma ödəniş vaxtında oldu.", "Changed the brief several times, but paid on time.", "Несколько раз менял задание, но оплатил вовремя.") },
+  o23: { cs: 4, note: T("Darvazanı sözə uyğun düzəltdi.", "Made the gate exactly as promised.", "Сделал ворота как обещал.") },
+  o24: { stars: 4, note: T("Yaxşı alındı, bir gün gec təhvil verdi.", "Turned out well, delivered a day late.", "Получилось хорошо, сдал на день позже.") },
+};
+ORDERS.forEach((o) => Object.assign(o, { cs: 5 }, FEEDBACK[o.id]));
+
+/* Reytinqlər əl ilə yazılmır — sifarişlərdən hesablanır */
+const avg = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 10) / 10 : 0);
+PROS.forEach((p) => {
+  const d = ORDERS.filter((o) => o.pro === p.id);
+  Object.assign(p, { rating: avg(d.map((o) => o.stars)), reviews: d.length, jobs: d.length });
+});
+CLIENTS.forEach((c) => {
+  const d = ORDERS.filter((o) => o.client === c.id);
+  c.rating = avg(d.map((o) => o.cs));
+  c.reviews = d.length;
+  c.late = d.some((o) => o.late);
+  c.warn = c.late || (d.length > 0 && c.rating < 4);
+});
 
 /* Ustanın şəkilləri = öz tamamladığı işlərin şəkilləri */
 PROS.forEach((p) => { p.photos = ORDERS.filter((o) => o.pro === p.id).map((o) => o.photo); });
@@ -240,7 +275,7 @@ const HERO_SLIDES = [
     s: { az: "Aysel H. · ★ 5.0", en: "Aysel H. · ★ 5.0", ru: "Айсель Г. · ★ 5.0" } },
   { img: "1519741497674-611481863552", icon: "photo_camera",
     t: { az: "Toy fotosessiyası", en: "Wedding photoshoot", ru: "Свадебная фотосессия" },
-    s: { az: "Nigar Ə. · 156 rəy", en: "Nigar A. · 156 reviews", ru: "Нигяр А. · 156 отзывов" } },
+    s: { az: "Nigar Ə. · ★ 5.0", en: "Nigar A. · ★ 5.0", ru: "Нигяр А. · ★ 5.0" } },
   { img: "1504307651254-35680f356dfd", icon: "construction",
     t: { az: "Təmir layihəsi başladı", en: "Renovation started", ru: "Ремонт начался" },
     s: { az: "Rəşad M. · 1 il zəmanət", en: "Rashad M. · 1-year warranty", ru: "Рашад М. · гарантия 1 год" } },
